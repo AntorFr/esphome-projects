@@ -135,99 +135,104 @@ sensor:
       id: moving_target_count
       filters:
         - throttle: 1000ms
+    # Per-target coordinates: 10 s, not 1 s. Nothing on the device reads them
+    # (zones and presence come from the radar itself) and no automation or
+    # dashboard used them (checked 2026-11-29); at 1 s the six readings of a
+    # tracked person were among the chattiest entities of Home Assistant's
+    # recorder database.
     target_1:
       x:
         name: Target-1 X
         id: target_1_x
         filters:
-          - throttle: 1000ms
+          - throttle: 10s
       y:
         name: Target-1 Y
         id: target_1_y
         filters:
-          - throttle: 1000ms
+          - throttle: 10s
       speed:
         name: Target-1 Speed
         id: target_1_speed
         filters:
-          - throttle: 1000ms
+          - throttle: 10s
       angle:
         name: Target-1 Angle
         id: target_1_angle
         filters:
-          - throttle: 1000ms
+          - throttle: 10s
       distance:
         name: Target-1 Distance
         id: target_1_distance
         filters:
-          - throttle: 1000ms
+          - throttle: 10s
       resolution:
         name: Target-1 Resolution
         id: target_1_resolution
         filters:
-          - throttle: 1000ms
+          - throttle: 10s
     target_2:
       x:
         name: Target-2 X
         id: target_2_x
         filters:
-          - throttle: 1000ms
+          - throttle: 10s
       y:
         name: Target-2 Y
         id: target_2_y
         filters:
-          - throttle: 1000ms
+          - throttle: 10s
       speed:
         name: Target-2 Speed
         id: target_2_speed
         filters:
-          - throttle: 1000ms
+          - throttle: 10s
       angle:
         name: Target-2 Angle
         id: target_2_angle
         filters:
-          - throttle: 1000ms
+          - throttle: 10s
       distance:
         name: Target-2 Distance
         id: target_2_distance
         filters:
-          - throttle: 1000ms
+          - throttle: 10s
       resolution:
         name: Target-2 Resolution
         id: target_2_resolution
         filters:
-          - throttle: 1000ms
+          - throttle: 10s
     target_3:
       x:
         name: Target-3 X
         id: target_3_x
         filters:
-          - throttle: 1000ms
+          - throttle: 10s
       y:
         name: Target-3 Y
         id: target_3_y
         filters:
-          - throttle: 1000ms
+          - throttle: 10s
       speed:
         name: Target-3 Speed
         id: target_3_speed
         filters:
-          - throttle: 1000ms
+          - throttle: 10s
       angle:
         name: Target-3 Angle
         id: target_3_angle
         filters:
-          - throttle: 1000ms
+          - throttle: 10s
       distance:
         name: Target-3 Distance
         id: target_3_distance
         filters:
-          - throttle: 1000ms
+          - throttle: 10s
       resolution:
         name: Target-3 Resolution
         id: target_3_resolution
         filters:
-          - throttle: 1000ms
+          - throttle: 10s
     zone_1:
       target_count:
         name: Zone-1 All Target Count

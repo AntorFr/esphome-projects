@@ -71,13 +71,20 @@ binary_sensor:
     icon: mdi:trash-can
 
 sensor:
+  # Signal strength is display only (presence comes from the ble_presence
+  # sensors above). A tag advertising every second flooded Home Assistant's
+  # recorder database with it: one-minute average instead.
   - platform: ble_rssi
     mac_address: 45:c6:6a:f1:71:41
     name: "Poubelle Emballages"
+    filters:
+      - throttle_average: 60s
   - platform: ble_rssi
     mac_address: 45:c6:6a:c3:45:31
     name: "Poubelle Ménagères"
     icon: mdi:trash-can
+    filters:
+      - throttle_average: 60s
 
 
 bluetooth_proxy:

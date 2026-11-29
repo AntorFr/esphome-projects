@@ -177,6 +177,12 @@ sensor:
   # corrected per unit through power_a_sign / power_b_sign. The channel <-> relay
   # mapping also varies between batches (the vendor doc contradicts itself on
   # it), so it is measured, never assumed.
+  #
+  # The chip is read every second because the cover needs the currents that
+  # fast. Voltage and powers are only reported: published as-is they changed
+  # every second and made up ~20% of Home Assistant's recorder database. They
+  # now go out once a minute, powers also on a real change (motor start/stop:
+  # ~130 W against a +/-0.3 W noise floor). Currents stay raw.
   - platform: ade7953_i2c
     irq_pin: ${irq_pin}
     update_interval: 1s
@@ -184,6 +190,8 @@ sensor:
       id: line_voltage
       name: "Voltage"
       entity_category: diagnostic
+      filters:
+        - throttle_average: 60s
     current_a:
       id: ch_a_current
       name: "${current_a_name}"
@@ -194,6 +202,9 @@ sensor:
       accuracy_decimals: 1
       filters:
         - multiply: ${power_a_sign}
+        - or:
+            - throttle: 60s
+            - delta: 5.0
     current_b:
       id: ch_b_current
       name: "${current_b_name}"
@@ -204,6 +215,9 @@ sensor:
       accuracy_decimals: 1
       filters:
         - multiply: ${power_b_sign}
+        - or:
+            - throttle: 60s
+            - delta: 5.0
 
   # --- Internal NTC --------------------------------------------------------
   # 5.6k / 4.7k are the values used by the reference config that is actually

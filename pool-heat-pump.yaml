@@ -76,13 +76,32 @@ uart:
   parity: EVEN
 
 sensor:
+  # The chip reports every reading; published as-is they flooded Home
+  # Assistant's recorder database. Voltage: one-minute average. The others:
+  # once a minute, or at once on a real change. Nothing on the device reads
+  # them, and the energy total is the chip's own (filters only shape what is
+  # published).
   - platform: cse7766
     voltage:
       name: 'Voltage'
+      filters:
+        - throttle_average: 60s
     current:
       name: 'Current'
+      filters:
+        - or:
+            - throttle: 60s
+            - delta: 0.05
     power:
       name: 'Power '
+      filters:
+        - or:
+            - throttle: 60s
+            - delta: 10.0
     energy:
       name: 'Energy'
+      filters:
+        - or:
+            - throttle: 60s
+            - delta: 10.0
 

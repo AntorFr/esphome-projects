@@ -12,6 +12,10 @@ substitutions:
   relay1_restore_mode: "ALWAYS_OFF"
   relay2_restore_mode: "ALWAYS_OFF"
 
+  # Change (W) that reaches Home Assistant at once; smaller ones wait for the
+  # once-a-minute report. Sized for a pump (hundreds of watts, +/-1 W of noise).
+  power_delta: "5.0"
+
 
 
 esphome:
@@ -223,9 +227,18 @@ sensor:
     # les bonnes valeurs pour ce materiel. Le contournement esp-idf de
     # devices.esphome.io (PGA 2x + active_power_gain 0x200000) doublait V/A/W
     # depuis que esphome#14824 a corrige l'ecriture des registres en SPI/esp-idf.
+    #
+    # Read every second, but published that often voltage, current and power
+    # changed at every reading and flooded Home Assistant's recorder database.
+    # Voltage now goes out as a one-minute average, current once a minute or on
+    # a real change. power1/power2 stay raw and internal: the energy
+    # integrations below and devices' own logic (pool-filtering-relay) need
+    # every reading. Home Assistant gets the throttled copies further down.
     voltage:
       id: voltage1
       name: "Voltage ${relay1_name}"
+      filters:
+        - throttle_average: 60s
     current_a:
       id: current1
       name: "Current ${relay1_name}"
@@ -233,9 +246,12 @@ sensor:
         - lambda: |-
             if (x <= 0.02) return 0;
             return x;
+        - or:
+            - throttle: 60s
+            - delta: 0.05
     active_power_a:
       id: power1
-      name: "Power ${relay1_name}"
+      internal: true
       accuracy_decimals: 1
       filters:
         - multiply: -1
@@ -253,6 +269,8 @@ sensor:
     voltage:
       id: voltage2
       name: "Voltage ${relay2_name}"
+      filters:
+        - throttle_average: 60s
     current_a:
       id: current2
       name: "Current ${relay2_name}"
@@ -260,15 +278,35 @@ sensor:
         - lambda: |-
             if (x <= 0.02) return 0;
             return x;
+        - or:
+            - throttle: 60s
+            - delta: 0.05
     active_power_a:
       id: power2
-      name: "Power ${relay2_name}"
+      internal: true
       accuracy_decimals: 1
       filters:
         - multiply: -1
         - lambda: |-
             if (x <= 0.2) return 0;
             return x;
+
+  # Same names as the raw sensors used to have, so Home Assistant keeps the
+  # same entities and their history. Once a minute, or at once on a real change.
+  - platform: copy
+    source_id: power1
+    name: "Power ${relay1_name}"
+    filters:
+      - or:
+          - throttle: 60s
+          - delta: ${power_delta}
+  - platform: copy
+    source_id: power2
+    name: "Power ${relay2_name}"
+    filters:
+      - or:
+          - throttle: 60s
+          - delta: ${power_delta}
 
   - platform: total_daily_energy
     name: "Energy ${relay1_name}"
@@ -281,6 +319,12 @@ sensor:
     filters:
       # W -> kW, pour que l'intégration donne des kWh
       - multiply: 0.001
+      # Publishes after every power reading. The integration accumulates the
+      # raw value (filters only shape what is published): once a minute, or
+      # at once past 10 Wh.
+      - or:
+          - throttle: 60s
+          - delta: 0.01
   - platform: total_daily_energy
     name: "Energy ${relay2_name}"
     power_id: power2
@@ -292,6 +336,12 @@ sensor:
     filters:
       # W -> kW, pour que l'intégration donne des kWh
       - multiply: 0.001
+      # Publishes after every power reading. The integration accumulates the
+      # raw value (filters only shape what is published): once a minute, or
+      # at once past 10 Wh.
+      - or:
+          - throttle: 60s
+          - delta: 0.01
 
 # Necessary for ADE7953s to come out of reset
 # The reset pin is common to both ADE7953 chips

@@ -1,5 +1,16 @@
 # Status — esphome-projects
-> MàJ : 2026-11-20
+> MàJ : 2026-11-29
+
+**Mesures ralenties vers HA (2026-11-29, NON flashé)** : 82 % de la base d'historique de HA venait
+de modules qui publiaient tension, puissance et courant chaque seconde (sauvegarde HA au-dessus
+de la limite HA Cloud). Tension, fréquence, RSSI → moyenne par minute ; puissances, énergies,
+courant de la filtration → une valeur par minute ou tout de suite sur un vrai changement ;
+coordonnées du radar TV → 10 s. Ce que le module lit lui-même (intégration d'énergie, puits,
+filtration, sonde de la bouilloire) reste brut en interne, HA reçoit une copie du même nom
+(même entité, historique continu). Packages : Shelly Plus 2PM, 2PM Gen3, Pro 1PM, Pro 2PM,
+1PM Gen4, Nous A5T, A1T, LD2450 ; appareils : bouilloire, relais BLE du garage, PAC piscine,
+prise onduleur (seuil 20 W). 30 configs validées, compilation testée sur un ESP32 et un ESP8266.
+- [ ] Flasher les 30 appareils (effet au flash de chacun ; rien ne change avant).
 
 **Décors de nuit (2026-11-20, flashé sur les deux horloges en ESPHome 2026.11.0)** : horloges à LED — sous 50 % de
 luminosité (coucher), les quatre thèmes restent affichés au lieu de l'horloge nue, en version nuit

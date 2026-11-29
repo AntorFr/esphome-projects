@@ -79,6 +79,11 @@ sensor:
     pin: GPIO3
     attenuation: 12db
 
+  # Read every second (the overpower protection below watches the current).
+  # Published that often, voltage, power and frequency changed at every reading
+  # and flooded Home Assistant's recorder database: voltage and frequency now
+  # go out as one-minute averages, power once a minute or on a real change.
+  # The current stays raw — it is the protection's input.
   - platform: bl0942
     id: bl0942_power_meter
     uart_id: bl0942_uart
@@ -88,6 +93,8 @@ sensor:
       name: Voltage
       id: sensor_voltage
       entity_category: diagnostic
+      filters:
+        - throttle_average: 60s
     current:
       id: sensor_current
       name: current
@@ -95,11 +102,17 @@ sensor:
       name: Power
       id: sensor_power
       accuracy_decimals: 1
+      filters:
+        - or:
+            - throttle: 60s
+            - delta: 1.0
     frequency:
       name: Frequency
       id: sensor_frequency
       accuracy_decimals: 2
       entity_category: diagnostic
+      filters:
+        - throttle_average: 60s
     energy:
       name: Energy
       id: sensor_energy

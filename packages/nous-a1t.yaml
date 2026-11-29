@@ -5,6 +5,10 @@ substitutions:
   # Lower value gives lower voltage readout
   voltage_div: "775"
   restore_mode: RESTORE_DEFAULT_ON
+  # Change (W) that reaches Home Assistant at once; smaller ones wait for the
+  # once-a-minute report. Raise it for a big steady load (the readings jitter
+  # by ~1.5%).
+  power_delta: "5.0"
 
 esp8266:
   board: esp8285
@@ -64,6 +68,12 @@ sensor:
     filters:
       # Multiplication factor from W to kW is 0.001
       - multiply: 0.001
+      # Publishes after every power reading. The integration accumulates the
+      # raw value (filters only shape what is published): once a minute, or
+      # at once past 10 Wh.
+      - or:
+          - throttle: 60s
+          - delta: 0.01
     unit_of_measurement: kWh
     icon: mdi:calendar-clock
 
@@ -82,6 +92,12 @@ sensor:
     current_resistor: ${current_res}
     voltage_divider: ${voltage_div}
     update_interval: 3s
+    # Published at every reading, voltage and power flooded Home Assistant's
+    # recorder database. Voltage now goes out as a one-minute average. `power`
+    # stays raw and internal: the energy integration above needs every
+    # reading; Home Assistant gets the throttled copy below. The current is
+    # left raw: the dryer and washing-machine packages copy it for their
+    # cycle detection.
 
     current:
       name: "Ampere"
@@ -99,12 +115,24 @@ sensor:
       state_class: measurement
       device_class: voltage
       icon: mdi:flash-outline
+      filters:
+        - throttle_average: 60s
 
     power:
-      name: "Power"
       id: "power"
+      internal: true
       state_class: measurement
       device_class: power
       unit_of_measurement: W
       accuracy_decimals: 1
       icon: mdi:gauge
+
+  # Same name as the raw sensor used to have, so Home Assistant keeps the same
+  # entity and its history. Once a minute, or at once on a real change.
+  - platform: copy
+    source_id: "power"
+    name: "Power"
+    filters:
+      - or:
+          - throttle: 60s
+          - delta: ${power_delta}

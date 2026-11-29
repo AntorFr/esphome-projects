@@ -125,7 +125,10 @@ sensor:
   # --- Metering ------------------------------------------------------------
   # Same ADE7953, same doctrine as the Plus 2PM package: currents raw and
   # always positive (what the cover thresholds use), power sign corrected per
-  # unit, channel <-> relay mapping measured, never assumed.
+  # unit, channel <-> relay mapping measured, never assumed. Same publishing
+  # too: read every second for the cover, but voltage goes out as a one-minute
+  # average and powers once a minute or on a real change (both flooded Home
+  # Assistant's recorder database at one reading per second).
   - platform: ade7953_i2c
     irq_pin: GPIO1
     update_interval: 1s
@@ -133,6 +136,8 @@ sensor:
       id: line_voltage
       name: "Voltage"
       entity_category: diagnostic
+      filters:
+        - throttle_average: 60s
     current_a:
       id: ch_a_current
       name: "${current_a_name}"
@@ -143,6 +148,9 @@ sensor:
       accuracy_decimals: 1
       filters:
         - multiply: ${power_a_sign}
+        - or:
+            - throttle: 60s
+            - delta: 5.0
     current_b:
       id: ch_b_current
       name: "${current_b_name}"
@@ -153,6 +161,9 @@ sensor:
       accuracy_decimals: 1
       filters:
         - multiply: ${power_b_sign}
+        - or:
+            - throttle: 60s
+            - delta: 5.0
 
   # --- Internal NTC --------------------------------------------------------
   # Gen3 divider: 32k downstream, 10k NTC — values from the reference config.

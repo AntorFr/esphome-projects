@@ -842,8 +842,9 @@ sensor:
       b_constant: 4230
       reference_temperature: 25°C
       reference_resistance: 10kOhm
-    name: "NTC Temperature"
-    #internal: true
+    # Internal: the control loop and the on-base detection below need every
+    # reading. Home Assistant gets the throttled copy further down.
+    internal: true
     on_value:
       then:
         - lambda: |-
@@ -898,8 +899,7 @@ sensor:
     configuration: UPSTREAM
     reference_voltage: 3.3V
     resistor: 10kOhm
-    name: "NTC Resistance Sensor"
-    #internal: true
+    internal: true
   - platform: adc
     id: adc_sensor_temperature
     pin: GPIO36
@@ -908,6 +908,24 @@ sensor:
     samples: 64
     #internal: true
 
+  # What Home Assistant sees of the NTC chain. Published at every reading,
+  # temperature and resistance flooded its recorder database (~0.6 per second
+  # each); the device keeps the raw 1 s readings for itself. Same names as the
+  # raw sensors used to have, so Home Assistant keeps the same entities and
+  # their history. Temperature: once a minute, or at once past 1 degree.
+  - platform: copy
+    source_id: ntc_temperature
+    name: "NTC Temperature"
+    filters:
+      - or:
+          - throttle: 60s
+          - delta: 1.0
+  - platform: copy
+    source_id: resistance_sensor_temperature
+    name: "NTC Resistance Sensor"
+    filters:
+      - throttle: 60s
+
   # Burst-fire controller sensors
   - platform: burst_fire
     zc_frequency:
@@ -915,6 +933,10 @@ sensor:
       unit_of_measurement: "Hz"
       accuracy_decimals: 1
       icon: "mdi:sine-wave"
+      # Reported only: the component works from its own count, not from this
+      # sensor. One-minute average instead of one reading per second.
+      filters:
+        - throttle_average: 60s
     power:
       name: "${friendly_name} Burst Power"
       unit_of_measurement: "%"

@@ -5,7 +5,10 @@ substitutions:
   current_res: "0.00204"
   voltage_div: "775"
   area: "Garage"
-  
+  # Steady ~360 W load whose readings swing by 5-17 W: the package's 5 W would
+  # let a third of them through to Home Assistant.
+  power_delta: "20.0"
+
 esphome:
   name: ${device_name}
   friendly_name: ${friendly_name} 

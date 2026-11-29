@@ -119,9 +119,12 @@ sensor:
         # Make everything below 2W appear as just 0W.
         # Furthermore it corrects 1.14W for the power usage of the plug.
         - lambda: if (x < (2 + 2.2)) return 0; else return (x - 2.2);
-        - or:
-          - throttle: 60s
-          - delta: 1
+        # One-minute average, not "throttle or delta": this chip's readings
+        # swing by several watts from one to the next (median jump 4-11 W
+        # measured on three strips, 2026-11-29), so any
+        # delta small enough to be useful let nearly every reading through
+        # (~0.6 per second in Home Assistant's recorder).
+        - throttle_average: 60s
 
     energy:
       name: "Energie"
