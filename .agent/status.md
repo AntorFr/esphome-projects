@@ -1,13 +1,13 @@
 # Status — esphome-projects
 > MàJ : 2026-12-01
 
-**Veilleuse ourson de Timothée `teddy-light` (2026-12-01, NON flashé)** : passage du vieux firmware
-SmartIot `led-d1` v2.6.1 à ESPHome, à distance (prise inaccessible) par la mise à jour MQTT de
-SmartIot. Broche D1 confirmée (même binaire que l'ex-`master-bed-light`, devenu `parent-bed-light`
-sur D1, même MAC) ; place OK (ancien découpage flash à 2 Mo de programme, image de 451 Kio).
-Effet `autoPlay` refait sur l'appareil : un effet au hasard toutes les 45 s, comme l'ancien.
-- [ ] Publier l'image par MQTT, de jour, après vérification que l'ourson est le seul `led-d1` en ligne.
-- [ ] Adopter dans HA, puis rebrancher l'automatisation côté Home Assistant.
+**Veilleuse ourson de Timothée `teddy-light` (2026-12-01, flashé et adopté dans HA)** : passée du
+vieux firmware SmartIot `led-d1` v2.6.1 à ESPHome 2026.11.1, à distance (prise inaccessible) par la
+mise à jour MQTT de SmartIot, publiée depuis le Mac (paho du `.venv`). Broche D1 confirmée (même
+binaire que l'ex-`master-bed-light`, devenu `parent-bed-light` sur D1, même MAC) ; place OK (ancien
+découpage flash à 2 Mo de programme, image de 451 Kio). Effet `autoPlay` refait sur l'appareil : un
+effet au hasard toutes les 45 s, comme l'ancien. Entité HA : `light.veilleuse_timothee` (inchangée).
+- [ ] Vérifier de visu que l'ourson s'allume (broche, ordre des couleurs) au prochain allumage.
 
 **Mesures ralenties vers HA (2026-11-29, NON flashé)** : 82 % de la base d'historique de HA venait
 de modules qui publiaient tension, puissance et courant chaque seconde (sauvegarde HA au-dessus
