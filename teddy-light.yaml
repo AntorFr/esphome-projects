@@ -1,0 +1,200 @@
+# Read by the Fleet for ESPHome add-on. Do not remove.
+# esphome-fleet:
+#   tags: day_only
+
+# Teddy-bear night light in Timothée's room: D1 mini + 32 WS2812 on D1 (GPIO5), GRB.
+# Formerly the SmartIot firmware "led-d1" v2.6.1, the same binary as master-bed-light,
+# now parent-bed-light (same board, MAC 3c:71:bf:31:5b:6a), which drives its strip on D1.
+# First flashed over the old firmware's MQTT update; its plug is hard to reach, so keep
+# the wifi fallback AP, captive portal and safe mode.
+
+substitutions:
+  device_name: teddy-light
+  friendly_name: "Veilleuse Timothée"
+  area: "Chambre Timothée"
+  # The old firmware switched to a random effect every 45 s (auto_play_duration).
+  autoplay_period: 45s
+
+esphome:
+  name: ${device_name}
+  friendly_name: ${friendly_name}
+  area: ${area}
+
+esp8266:
+  board: d1_mini
+
+logger:
+
+captive_portal:
+
+# Default: after 10 boots that never reach "boot successful", boot into OTA-only mode.
+safe_mode:
+
+packages:
+  device_base: !include packages/device_base.yaml
+
+external_components:
+  - source:
+      type: git
+      url: https://github.com/AntorFr/esphome-addressable-effects
+      ref: main
+    components: [custom_addressable_effects]
+
+custom_addressable_effects:
+
+globals:
+  - id: autoplay_active
+    type: bool
+    restore_value: no
+    initial_value: "false"
+  - id: autoplay_effect
+    type: std::string
+    restore_value: no
+    initial_value: '""'
+
+light:
+  - platform: neopixelbus
+    id: led
+    name: None
+    icon: "mdi:teddy-bear"
+    type: GRB
+    variant: WS2812
+    pin: D1
+    num_leds: 32
+    # A reboot (OTA, crash) keeps the night light as it was; a power cut turns it off.
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_state:
+      # Same rule as the old firmware: any other effect, a plain colour or "off" ends autoPlay.
+      - lambda: |-
+          if (!id(autoplay_active)) return;
+          auto effect = id(led).get_effect_name();
+          if (effect == "autoPlay" || effect == id(autoplay_effect)) return;
+          id(autoplay_active) = false;
+    effects:
+      # Hands over to the autoplay_start script, which cycles through the effects below.
+      - addressable_lambda:
+          name: "autoPlay"
+          update_interval: 1s
+          lambda: |-
+            if (initial_run) {
+              id(autoplay_active) = true;
+              id(autoplay_start).execute();
+            }
+
+      - addressable_random_twinkle:
+          name: "Confetti"
+      - addressable_stars:
+          name: "Stars"
+      - addressable_rainbow:
+          name: "Rainbow"
+          speed: 2
+          width: 32
+      - addressable_scan:
+          name: "Scan"
+          move_interval: 60ms
+          scan_width: 2
+
+      - addressable_color_twinkles:
+          name: "Color Twinkles Cloud"
+          palette: cloud_colors
+      - addressable_color_twinkles:
+          name: "Color Twinkles Rainbow"
+          palette: rainbow_colors
+          fade_in_speed: 40
+          fade_out_speed: 25
+      - addressable_color_twinkles:
+          name: "Color Twinkles Snow"
+          palette: snow_colors
+          starting_brightness: 80
+      - addressable_color_twinkles:
+          name: "Color Twinkles Incandescent"
+          palette: incandescent
+          fade_in_speed: 20
+          fade_out_speed: 10
+      - addressable_color_twinkles:
+          name: "Color Twinkles Ocean"
+          palette: ocean_colors
+      - addressable_color_twinkles:
+          name: "Color Twinkles Forest"
+          palette: forest_colors
+      - addressable_color_twinkles:
+          name: "Color Twinkles Lava"
+          palette: lava_colors
+          fade_in_speed: 50
+          fade_out_speed: 30
+
+      - addressable_twinklefox:
+          name: "TwinkleFox Party"
+          palette: party_colors
+      - addressable_twinklefox:
+          name: "TwinkleFox Ocean"
+          palette: ocean_colors
+          twinkle_speed: 3
+          twinkle_density: 4
+      - addressable_twinklefox:
+          name: "TwinkleFox Lava"
+          palette: lava_colors
+          twinkle_speed: 5
+          twinkle_density: 6
+      - addressable_twinklefox:
+          name: "TwinkleFox Forest"
+          palette: forest_colors
+          twinkle_speed: 3
+          twinkle_density: 4
+      - addressable_twinklefox:
+          name: "TwinkleFox Rainbow"
+          palette: rainbow_colors
+      - addressable_twinklefox:
+          name: "TwinkleFox Snow"
+          palette: snow_colors
+          twinkle_speed: 3
+          twinkle_density: 4
+          cool_like_incandescent: false
+      - addressable_twinklefox:
+          name: "TwinkleFox Holly"
+          palette: holly_colors
+      - addressable_twinklefox:
+          name: "TwinkleFox Ice"
+          palette: ice_colors
+          twinkle_speed: 3
+          twinkle_density: 4
+      - addressable_twinklefox:
+          name: "TwinkleFox Fairy"
+          palette: fairy_light
+          twinkle_speed: 3
+          twinkle_density: 4
+      - addressable_twinklefox:
+          name: "TwinkleFox Retro C9"
+          palette: retro_c9
+
+script:
+  # Runs while autoPlay is active: a random effect now, then another one every ${autoplay_period}.
+  # The first switch is deferred so it does not happen inside the running effect's own apply().
+  - id: autoplay_start
+    mode: restart
+    then:
+      - delay: 50ms
+      - while:
+          condition:
+            lambda: 'return id(autoplay_active) && id(led).current_values.is_on();'
+          then:
+            - lambda: |-
+                // Mirrors the old firmware's autoplay list, mapped onto the effects above.
+                static const char *const EFFECTS[] = {
+                  "Confetti", "Stars", "Rainbow", "Scan",
+                  "Color Twinkles Cloud", "Color Twinkles Rainbow", "Color Twinkles Snow",
+                  "Color Twinkles Incandescent", "Color Twinkles Ocean", "Color Twinkles Forest",
+                  "Color Twinkles Lava",
+                  "TwinkleFox Party", "TwinkleFox Ocean", "TwinkleFox Lava", "TwinkleFox Forest",
+                  "TwinkleFox Rainbow", "TwinkleFox Snow", "TwinkleFox Holly", "TwinkleFox Ice",
+                  "TwinkleFox Fairy", "TwinkleFox Retro C9",
+                };
+                const uint32_t count = sizeof(EFFECTS) / sizeof(EFFECTS[0]);
+                uint32_t index = random_uint32() % count;
+                if (id(autoplay_effect) == EFFECTS[index])
+                  index = (index + 1) % count;
+                id(autoplay_effect) = EFFECTS[index];
+                auto call = id(led).turn_on();
+                call.set_effect(EFFECTS[index]);
+                call.perform();
+            - delay: ${autoplay_period}
