@@ -27,6 +27,17 @@ esphome:
   name: ${device_name}
   friendly_name: ${friendly_name}
   area: ${area}
+  on_boot:
+    # A soft reboot keeps the light on with the effect it showed, often one autoPlay picked:
+    # start autoPlay again rather than stay on that one.
+    priority: -100
+    then:
+      - lambda: |-
+          id(resume_effect) = "autoPlay";
+          if (!id(led).remote_values.is_on()) return;
+          auto call = id(led).turn_on();
+          call.set_effect("autoPlay");
+          call.perform();
 
 esp8266:
   board: esp01_1m
@@ -72,6 +83,11 @@ globals:
     type: std::string
     restore_value: no
     initial_value: '""'
+  # The effect a turn-on without one brings back: the last one chosen, autoPlay after a boot.
+  - id: resume_effect
+    type: std::string
+    restore_value: no
+    initial_value: '"autoPlay"'
 
 light:
   - platform: neopixelbus
@@ -83,21 +99,22 @@ light:
     pin: GPIO4
     num_leds: 200
     restore_mode: RESTORE_DEFAULT_OFF
-    # As with the old firmware, a plain turn-on (Home Assistant's evening automation) brings
-    # back what was running: autoPlay after a reboot, else the last effect.
-    initial_state:
-      effect: autoPlay
-    resume_effect: true
+    # As with the old firmware, a turn-on without an effect (Home Assistant's evening
+    # automation, HomeKit, the dashboard) brings back the last one: autoPlay after a boot.
+    # Not ESPHome's resume_effect: Home Assistant always sends a colour mode with a turn-on,
+    # so ESPHome never sees it as a plain one and resumes nothing.
     on_turn_on:
-      - lambda: 'if (id(autoplay_active)) id(autoplay_start).execute();'
+      - script.execute: resume_effect_start
     on_state:
       # Same rule as the old firmware: any other effect or a plain colour ends autoPlay;
       # turning off does not (it was still "auto_play": true while off).
       - lambda: |-
-          if (!id(autoplay_active) || !id(led).current_values.is_on()) return;
+          if (!id(led).remote_values.is_on()) return;
           auto effect = id(led).get_effect_name();
-          if (effect == "autoPlay" || effect == id(autoplay_effect)) return;
+          if (effect == "autoPlay") return;
+          if (id(autoplay_active) && effect == id(autoplay_effect)) return;
           id(autoplay_active) = false;
+          if (!(effect == "None")) id(resume_effect) = effect.str();
     effects:
       # Hands over to the autoplay_start script, which cycles through the old autoplay list.
       - addressable_lambda:
@@ -106,6 +123,7 @@ light:
           lambda: |-
             if (initial_run) {
               id(autoplay_active) = true;
+              id(resume_effect) = "autoPlay";
               id(autoplay_start).execute();
             }
 
@@ -203,6 +221,18 @@ light:
           palette: ocean_colors
 
 script:
+  # A turn-on that set no effect gets the one to resume. Deferred, so on_state has recorded
+  # an effect set by the same call, and the switch does not happen inside that call.
+  - id: resume_effect_start
+    mode: restart
+    then:
+      - delay: 50ms
+      - lambda: |-
+          if (!id(led).remote_values.is_on() || !(id(led).get_effect_name() == "None")) return;
+          auto call = id(led).turn_on();
+          call.set_effect(id(resume_effect));
+          call.perform();
+
   # Runs while autoPlay is active: a random effect now, then another one every ${autoplay_period}.
   # The first switch is deferred so it does not happen inside the running effect's own apply().
   - id: autoplay_start
@@ -211,7 +241,7 @@ script:
       - delay: 50ms
       - while:
           condition:
-            lambda: 'return id(autoplay_active) && id(led).current_values.is_on();'
+            lambda: 'return id(autoplay_active) && id(led).remote_values.is_on();'
           then:
             - lambda: |-
                 // Mirrors the old firmware's autoplay list, mapped onto the effects above.
