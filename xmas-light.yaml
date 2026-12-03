@@ -1,0 +1,235 @@
+# Read by the Fleet for ESPHome add-on. Do not remove.
+# esphome-fleet:
+#   tags: day_only
+
+# Christmas garlands in the garden: Sonoff SV (ESP8266, 1 MB flash), 200 WS2812 on GPIO4, RGB.
+# Formerly the SmartIot firmware "xmas_light-sonoffsv" v2.6.0 (MAC a4:cf:12:d7:ea:50), whose
+# source is lost. Data pin, chip and colour order read from its FastLED output loop: GPIO4
+# mask, WS2812 timings (20/50/30 cycles at 80 MHz), bytes sent in R, G, B order.
+# Relay (GPIO12) kept as its own switch, as before: Home Assistant turns it on with the light.
+#
+# 1 MB of flash: an OTA update must fit in what the running image leaves free.
+# - First flash, over the old firmware's MQTT update (its layout keeps 64 KB of files):
+#   image at most 499 712 bytes; this one was 467 072 bytes with ESPHome 2026.11.2.
+# - Later ESPHome OTA (no file system): new image at most ~1000 KB minus the running one.
+# GPIO4 means NeoPixelBus bit-bang: interrupts are off while a frame goes out (6 ms for 200
+# LEDs). If wifi drops while an effect runs, set esphome: loop_interval: 33ms (30 frames/s).
+# With the light off no frame is sent, so OTA always works.
+
+substitutions:
+  device_name: xmas-light
+  friendly_name: "Guirlandes noël"
+  area: "Jardin"
+  # The old firmware switched to a random effect every 30 s (auto_play_duration default).
+  autoplay_period: 30s
+
+esphome:
+  name: ${device_name}
+  friendly_name: ${friendly_name}
+  area: ${area}
+
+esp8266:
+  board: esp01_1m
+
+logger:
+
+captive_portal:
+
+# Default: after 10 boots that never reach "boot successful", boot into OTA-only mode.
+safe_mode:
+
+packages:
+  device_base: !include packages/device_base.yaml
+
+external_components:
+  - source:
+      type: git
+      url: https://github.com/AntorFr/esphome-addressable-effects
+      ref: main
+    components: [custom_addressable_effects]
+
+custom_addressable_effects:
+
+status_led:
+  pin:
+    number: GPIO13
+    inverted: true
+
+switch:
+  - platform: gpio
+    id: relay
+    name: "Switch"
+    icon: "mdi:light-switch"
+    pin: GPIO12
+    restore_mode: RESTORE_DEFAULT_OFF
+
+globals:
+  - id: autoplay_active
+    type: bool
+    restore_value: no
+    initial_value: "false"
+  - id: autoplay_effect
+    type: std::string
+    restore_value: no
+    initial_value: '""'
+
+light:
+  - platform: neopixelbus
+    id: led
+    name: None
+    icon: "mdi:string-lights"
+    type: RGB
+    variant: WS2812
+    pin: GPIO4
+    num_leds: 200
+    restore_mode: RESTORE_DEFAULT_OFF
+    # As with the old firmware, a plain turn-on (Home Assistant's evening automation) brings
+    # back what was running: autoPlay after a reboot, else the last effect.
+    initial_state:
+      effect: autoPlay
+    resume_effect: true
+    on_turn_on:
+      - lambda: 'if (id(autoplay_active)) id(autoplay_start).execute();'
+    on_state:
+      # Same rule as the old firmware: any other effect or a plain colour ends autoPlay;
+      # turning off does not (it was still "auto_play": true while off).
+      - lambda: |-
+          if (!id(autoplay_active) || !id(led).current_values.is_on()) return;
+          auto effect = id(led).get_effect_name();
+          if (effect == "autoPlay" || effect == id(autoplay_effect)) return;
+          id(autoplay_active) = false;
+    effects:
+      # Hands over to the autoplay_start script, which cycles through the old autoplay list.
+      - addressable_lambda:
+          name: "autoPlay"
+          update_interval: 1s
+          lambda: |-
+            if (initial_run) {
+              id(autoplay_active) = true;
+              id(autoplay_start).execute();
+            }
+
+      # --- plain effects ("color" is no effect: a plain colour) ---
+      - addressable_lambda:
+          name: "Blink"
+          # Old firmware: on/off every 10000 / speed ms, speed 30.
+          update_interval: 333ms
+          lambda: |-
+            static bool lit = false;
+            if (initial_run) lit = false;
+            lit = !lit;
+            it.all() = lit ? current_color : Color::BLACK;
+      - pulse:
+          name: "Breathe"
+          # Old firmware: a sine on brightness at 30 per minute, i.e. a 2 s breath.
+          transition_length: 1s
+          update_interval: 1s
+      - addressable_rainbow:
+          name: "Rainbow"
+          # Old firmware: hue step 255 / (4 x 200 LEDs) rounds down to 0, so the whole
+          # garland shows one colour going round the wheel every 6 s.
+          speed: 11
+          width: 65535
+
+      # --- old autoplay list, same order ---
+      - addressable_confetti:
+          name: "Confetti"
+      - addressable_stars:
+          name: "Stars"
+      - addressable_pride:
+          name: "Pride"
+      - addressable_sinelon:
+          name: "Sinelon"
+
+      - addressable_color_twinkles:
+          name: "Color Twinkles Cloud"
+          palette: cloud_colors
+      - addressable_color_twinkles:
+          name: "Color Twinkles Rainbow"
+          palette: rainbow_colors
+      - addressable_color_twinkles:
+          name: "Color Twinkles Rainbow Glitter"
+          palette: rainbow_colors
+          # Old firmware: 30/256 chance per frame at 60 frames/s; this effect draws 25/s.
+          glitter: 70
+      - addressable_color_twinkles:
+          name: "Color Twinkles Snow"
+          palette: snow_colors
+      - addressable_color_twinkles:
+          name: "Color Twinkles Incandescent"
+          palette: incandescent
+
+      - addressable_twinklefox:
+          name: "TwinkleFox Red Green White"
+          palette: red_green_white
+      - addressable_twinklefox:
+          name: "TwinkleFox Holly"
+          palette: holly_colors
+      - addressable_twinklefox:
+          name: "TwinkleFox Red White"
+          palette: red_white
+      - addressable_twinklefox:
+          name: "TwinkleFox Blue White"
+          palette: blue_white
+      - addressable_twinklefox:
+          name: "TwinkleFox Fairy"
+          palette: fairy_light
+      - addressable_twinklefox:
+          name: "TwinkleFox Snow"
+          palette: snow_colors
+      - addressable_twinklefox:
+          name: "TwinkleFox Ice"
+          palette: ice_colors
+      - addressable_twinklefox:
+          name: "TwinkleFox Retro C9"
+          palette: retro_c9
+      - addressable_twinklefox:
+          name: "TwinkleFox Party"
+          palette: party_colors
+      - addressable_twinklefox:
+          name: "TwinkleFox Forest"
+          palette: forest_colors
+      - addressable_twinklefox:
+          name: "TwinkleFox Lava"
+          palette: lava_colors
+      - addressable_twinklefox:
+          name: "TwinkleFox Fire"
+          palette: heat_colors
+      - addressable_twinklefox:
+          name: "TwinkleFox Cloud"
+          palette: cloud_colors
+      - addressable_twinklefox:
+          name: "TwinkleFox Ocean"
+          palette: ocean_colors
+
+script:
+  # Runs while autoPlay is active: a random effect now, then another one every ${autoplay_period}.
+  # The first switch is deferred so it does not happen inside the running effect's own apply().
+  - id: autoplay_start
+    mode: restart
+    then:
+      - delay: 50ms
+      - while:
+          condition:
+            lambda: 'return id(autoplay_active) && id(led).current_values.is_on();'
+          then:
+            - lambda: |-
+                // Mirrors the old firmware's autoplay list, mapped onto the effects above.
+                static const char *const EFFECTS[] = {
+                  "Confetti", "Stars", "Pride", "Sinelon",
+                  "Color Twinkles Cloud", "Color Twinkles Rainbow", "Color Twinkles Rainbow Glitter",
+                  "Color Twinkles Snow", "Color Twinkles Incandescent",
+                  "TwinkleFox Red Green White", "TwinkleFox Holly", "TwinkleFox Red White",
+                  "TwinkleFox Blue White", "TwinkleFox Fairy", "TwinkleFox Snow", "TwinkleFox Ice",
+                  "TwinkleFox Retro C9", "TwinkleFox Party", "TwinkleFox Forest", "TwinkleFox Lava",
+                  "TwinkleFox Fire", "TwinkleFox Cloud", "TwinkleFox Ocean",
+                };
+                const uint32_t count = sizeof(EFFECTS) / sizeof(EFFECTS[0]);
+                uint32_t index = random_uint32() % count;
+                if (id(autoplay_effect) == EFFECTS[index])
+                  index = (index + 1) % count;
+                id(autoplay_effect) = EFFECTS[index];
+                auto call = id(led).turn_on();
+                call.set_effect(EFFECTS[index]);
+                call.perform();
+            - delay: ${autoplay_period}
