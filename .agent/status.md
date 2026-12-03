@@ -1,17 +1,18 @@
 # Status — esphome-projects
-> MàJ : 2026-12-03
+> MàJ : 2026-12-04
 
-**Guirlandes du jardin `xmas-light` (2026-12-03, NON flashé)** : passage du vieux firmware SmartIot
-`xmas_light-sonoffsv` v2.6.0 (Sonoff SV, 1 Mo de flash) à ESPHome, avec tous ses motifs. Source perdue :
-broche GPIO4, puce WS2812 et ordre RGB lus dans la boucle d'envoi du binaire ; 200 LED ; relais GPIO12
-gardé en interrupteur à part. Rallumée sans motif précisé, elle reprend le dernier (`autoPlay` après un
-redémarrage), comme l'ancien. Motifs manquants ajoutés au module `esphome-addressable-effects`
-(branche `feat/xmas-motifs`, non poussée) : Confetti, Pride, Sinelon, 5 palettes, paillettes. Image de
-467 072 octets pour 499 712 possibles par la mise à jour MQTT de SmartIot.
-- [ ] Pousser le module sur `main`, puis valider et compiler avec l'ESPHome du serveur.
-- [ ] Flasher par MQTT, adopter dans HA, garder `light.guirlandes_noel` / `switch.guirlandes_noel_switch`.
-- [ ] Faire tourner `autoPlay` quelques minutes : le Wi-Fi tient-il (envoi en bit-bang, interruptions
-  coupées 6 ms par image) ? Sinon `loop_interval: 33ms`.
+**Guirlandes du jardin `xmas-light` (2026-12-04, flashé et adopté dans HA)** : passées du vieux
+firmware SmartIot `xmas_light-sonoffsv` v2.6.0 (Sonoff SV, 1 Mo de flash) à ESPHome 2026.11.2 par la mise
+à jour MQTT de SmartIot, avec tous ses motifs. Source perdue : broche GPIO4, puce WS2812 et ordre RGB
+lus dans la boucle d'envoi du binaire ; 200 LED ; relais GPIO12 gardé en interrupteur à part. Motifs
+manquants ajoutés au module `esphome-addressable-effects` (Confetti, Pride, Sinelon, 5 palettes,
+paillettes). Allumée sans motif précisé, elle reprend le dernier, `autoPlay` après un redémarrage :
+fait dans la config, car HA envoie toujours un mode de couleur à l'allumage et `resume_effect`
+d'ESPHome ne s'applique alors jamais (vu au premier essai : allumée en blanc). Entités HA inchangées :
+`light.guirlandes_noel`, `switch.guirlandes_noel_switch`. Essai de 4 min sous `autoPlay` la nuit
+du 3 au 4 : Wi-Fi tenu (-36 dBm, aucune coupure de l'API).
+- [ ] Voir sur une soirée entière que le Wi-Fi tient (envoi en bit-bang, interruptions coupées 6 ms
+  par image) ; sinon `loop_interval: 33ms`.
 
 **Veilleuse ourson de Timothée `teddy-light` (2026-12-01, flashé et adopté dans HA)** : passée du
 vieux firmware SmartIot `led-d1` v2.6.1 à ESPHome 2026.11.1, à distance (prise inaccessible) par la
