@@ -114,6 +114,29 @@ heishamon:
 # SENSORS - Temperature, Power, Pressure, Flow
 # =============================================================================
 sensor:
+  # ============== HOUSE TEMPERATURE (house thermostat below) ==============
+  # Reference temperature computed by Home Assistant from the living reference
+  # sensors of the house. A homeassistant sensor keeps its last value when Home
+  # Assistant goes away, so it is re-published every minute and turned to NAN
+  # while Home Assistant is not connected: the thermostat then puts the curve
+  # shift back to 0 and the heat pump runs on its bare water law.
+  - platform: homeassistant
+    id: house_temperature_ha
+    entity_id: sensor.temperature_de_reference_chauffage
+    internal: true
+
+  - platform: template
+    id: house_temperature
+    internal: true
+    unit_of_measurement: "°C"
+    device_class: temperature
+    accuracy_decimals: 1
+    update_interval: 60s
+    lambda: |-
+      if (!api::global_api_server->is_connected_with_state_subscription())
+        return NAN;
+      return id(house_temperature_ha).state;
+
   # ============== BASIC STATE SENSORS ==============
   - platform: heishamon
     heishamon_id: heisha_main
@@ -586,11 +609,8 @@ number:
     name: "Consigne ECS"  # DHW Target Temperature (SET11-TOP9)
     entity_category: config
 
-  - platform: heishamon
-    heishamon_id: heisha_main
-    type: "z1_heat_target_temp"
-    name: "Consigne chauffage zone 1"  # Zone 1 Heat Target (SET5-TOP27)
-    entity_category: config
+  # Zone 1 Heat Target (SET5-TOP27) is not exposed: on the water law it is the
+  # curve shift, which the house thermostat below writes on its own.
 
   # ============== DELTA CONTROLS ==============
   - platform: heishamon
@@ -674,12 +694,23 @@ switch:
 # CLIMATE - Zone 1 temperature control (heating only)
 # =============================================================================
 climate:
+  # House thermostat: the zone stays on its water law and only the curve shift
+  # moves, from the house reference temperature (docs/CLIMATE.md of the
+  # component, "Room compensation"). It replaces the water thermostat of zone 1:
+  # both would write the same shift.
+  # Presets: comfort and away as the former Netatmo thermostat (19 °C by day,
+  # 12 °C when away).
   - platform: heishamon
+    type: room
     heishamon_id: heisha_main
-    name: "Chauffage zone 1"  # Zone 1 Climate
+    name: "Thermostat maison"
     zone_id: 1
-    supports_heat: true
-    supports_cool: false
+    room_sensor: house_temperature
+    presets:
+      comfort: 19
+      eco: 18
+      away: 12
+      frost: 8
 
 # =============================================================================
 # WATER HEATER - DHW (Domestic Hot Water)
