@@ -1,7 +1,7 @@
 # Status — esphome-projects
 > MàJ : 2026-12-06
 
-**Sapin du salon `christmas-tree` (2026-12-06)** : passage du vieux firmware SmartIot `led_RGB-d1`
+**Sapin du salon `christmas-tree` (2026-12-06, flashé et adopté dans HA)** : passage du vieux firmware SmartIot `led_RGB-d1`
 v2.6.1 à ESPHome 2026.11.2 par la mise à jour MQTT de SmartIot. D1 mini, 200 WS2812 sur D1, ordre
 RGB : son binaire est celui de `led-d1` (ourson, D1 prouvé) à l'ordre des couleurs près (comparaison
 mot à mot). Même comportement que les guirlandes (anciens motifs, autoPlay toutes les 45 s, reprise
