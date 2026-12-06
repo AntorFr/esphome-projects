@@ -20,6 +20,10 @@ substitutions:
   device_name: xmas-light
   friendly_name: "Guirlandes noël"
   area: "Jardin"
+  led_pin: GPIO4
+  led_type: RGB
+  num_leds: "200"
+  led_icon: "mdi:string-lights"
   # The old firmware switched to a random effect every 30 s (auto_play_duration default).
   autoplay_period: 30s
 
@@ -27,17 +31,6 @@ esphome:
   name: ${device_name}
   friendly_name: ${friendly_name}
   area: ${area}
-  on_boot:
-    # A soft reboot keeps the light on with the effect it showed, often one autoPlay picked:
-    # start autoPlay again rather than stay on that one.
-    priority: -100
-    then:
-      - lambda: |-
-          id(resume_effect) = "autoPlay";
-          if (!id(led).remote_values.is_on()) return;
-          auto call = id(led).turn_on();
-          call.set_effect("autoPlay");
-          call.perform();
 
 esp8266:
   board: esp01_1m
@@ -51,15 +44,7 @@ safe_mode:
 
 packages:
   device_base: !include packages/device_base.yaml
-
-external_components:
-  - source:
-      type: git
-      url: https://github.com/AntorFr/esphome-addressable-effects
-      ref: main
-    components: [custom_addressable_effects]
-
-custom_addressable_effects:
+  smartiot_led: !include packages/smartiot_led.yaml
 
 status_led:
   pin:
@@ -73,193 +58,3 @@ switch:
     icon: "mdi:light-switch"
     pin: GPIO12
     restore_mode: RESTORE_DEFAULT_OFF
-
-globals:
-  - id: autoplay_active
-    type: bool
-    restore_value: no
-    initial_value: "false"
-  - id: autoplay_effect
-    type: std::string
-    restore_value: no
-    initial_value: '""'
-  # The effect a turn-on without one brings back: the last one chosen, autoPlay after a boot.
-  - id: resume_effect
-    type: std::string
-    restore_value: no
-    initial_value: '"autoPlay"'
-
-light:
-  - platform: neopixelbus
-    id: led
-    name: None
-    icon: "mdi:string-lights"
-    type: RGB
-    variant: WS2812
-    pin: GPIO4
-    num_leds: 200
-    restore_mode: RESTORE_DEFAULT_OFF
-    # As with the old firmware, a turn-on without an effect (Home Assistant's evening
-    # automation, HomeKit, the dashboard) brings back the last one: autoPlay after a boot.
-    # Not ESPHome's resume_effect: Home Assistant always sends a colour mode with a turn-on,
-    # so ESPHome never sees it as a plain one and resumes nothing.
-    on_turn_on:
-      - script.execute: resume_effect_start
-    on_state:
-      # Same rule as the old firmware: any other effect or a plain colour ends autoPlay;
-      # turning off does not (it was still "auto_play": true while off).
-      - lambda: |-
-          if (!id(led).remote_values.is_on()) return;
-          auto effect = id(led).get_effect_name();
-          if (effect == "autoPlay") return;
-          if (id(autoplay_active) && effect == id(autoplay_effect)) return;
-          id(autoplay_active) = false;
-          if (!(effect == "None")) id(resume_effect) = effect.str();
-    effects:
-      # Hands over to the autoplay_start script, which cycles through the old autoplay list.
-      - addressable_lambda:
-          name: "autoPlay"
-          update_interval: 1s
-          lambda: |-
-            if (initial_run) {
-              id(autoplay_active) = true;
-              id(resume_effect) = "autoPlay";
-              id(autoplay_start).execute();
-            }
-
-      # --- plain effects ("color" is no effect: a plain colour) ---
-      - addressable_lambda:
-          name: "Blink"
-          # Old firmware: on/off every 10000 / speed ms, speed 30.
-          update_interval: 333ms
-          lambda: |-
-            static bool lit = false;
-            if (initial_run) lit = false;
-            lit = !lit;
-            it.all() = lit ? current_color : Color::BLACK;
-      - pulse:
-          name: "Breathe"
-          # Old firmware: a sine on brightness at 30 per minute, i.e. a 2 s breath.
-          transition_length: 1s
-          update_interval: 1s
-      - addressable_rainbow:
-          name: "Rainbow"
-          # Old firmware: hue step 255 / (4 x 200 LEDs) rounds down to 0, so the whole
-          # garland shows one colour going round the wheel every 6 s.
-          speed: 11
-          width: 65535
-
-      # --- old autoplay list, same order ---
-      - addressable_confetti:
-          name: "Confetti"
-      - addressable_stars:
-          name: "Stars"
-      - addressable_pride:
-          name: "Pride"
-      - addressable_sinelon:
-          name: "Sinelon"
-
-      - addressable_color_twinkles:
-          name: "Color Twinkles Cloud"
-          palette: cloud_colors
-      - addressable_color_twinkles:
-          name: "Color Twinkles Rainbow"
-          palette: rainbow_colors
-      - addressable_color_twinkles:
-          name: "Color Twinkles Rainbow Glitter"
-          palette: rainbow_colors
-          # Old firmware: 30/256 chance per frame at 60 frames/s; this effect draws 25/s.
-          glitter: 70
-      - addressable_color_twinkles:
-          name: "Color Twinkles Snow"
-          palette: snow_colors
-      - addressable_color_twinkles:
-          name: "Color Twinkles Incandescent"
-          palette: incandescent
-
-      - addressable_twinklefox:
-          name: "TwinkleFox Red Green White"
-          palette: red_green_white
-      - addressable_twinklefox:
-          name: "TwinkleFox Holly"
-          palette: holly_colors
-      - addressable_twinklefox:
-          name: "TwinkleFox Red White"
-          palette: red_white
-      - addressable_twinklefox:
-          name: "TwinkleFox Blue White"
-          palette: blue_white
-      - addressable_twinklefox:
-          name: "TwinkleFox Fairy"
-          palette: fairy_light
-      - addressable_twinklefox:
-          name: "TwinkleFox Snow"
-          palette: snow_colors
-      - addressable_twinklefox:
-          name: "TwinkleFox Ice"
-          palette: ice_colors
-      - addressable_twinklefox:
-          name: "TwinkleFox Retro C9"
-          palette: retro_c9
-      - addressable_twinklefox:
-          name: "TwinkleFox Party"
-          palette: party_colors
-      - addressable_twinklefox:
-          name: "TwinkleFox Forest"
-          palette: forest_colors
-      - addressable_twinklefox:
-          name: "TwinkleFox Lava"
-          palette: lava_colors
-      - addressable_twinklefox:
-          name: "TwinkleFox Fire"
-          palette: heat_colors
-      - addressable_twinklefox:
-          name: "TwinkleFox Cloud"
-          palette: cloud_colors
-      - addressable_twinklefox:
-          name: "TwinkleFox Ocean"
-          palette: ocean_colors
-
-script:
-  # A turn-on that set no effect gets the one to resume. Deferred, so on_state has recorded
-  # an effect set by the same call, and the switch does not happen inside that call.
-  - id: resume_effect_start
-    mode: restart
-    then:
-      - delay: 50ms
-      - lambda: |-
-          if (!id(led).remote_values.is_on() || !(id(led).get_effect_name() == "None")) return;
-          auto call = id(led).turn_on();
-          call.set_effect(id(resume_effect));
-          call.perform();
-
-  # Runs while autoPlay is active: a random effect now, then another one every ${autoplay_period}.
-  # The first switch is deferred so it does not happen inside the running effect's own apply().
-  - id: autoplay_start
-    mode: restart
-    then:
-      - delay: 50ms
-      - while:
-          condition:
-            lambda: 'return id(autoplay_active) && id(led).remote_values.is_on();'
-          then:
-            - lambda: |-
-                // Mirrors the old firmware's autoplay list, mapped onto the effects above.
-                static const char *const EFFECTS[] = {
-                  "Confetti", "Stars", "Pride", "Sinelon",
-                  "Color Twinkles Cloud", "Color Twinkles Rainbow", "Color Twinkles Rainbow Glitter",
-                  "Color Twinkles Snow", "Color Twinkles Incandescent",
-                  "TwinkleFox Red Green White", "TwinkleFox Holly", "TwinkleFox Red White",
-                  "TwinkleFox Blue White", "TwinkleFox Fairy", "TwinkleFox Snow", "TwinkleFox Ice",
-                  "TwinkleFox Retro C9", "TwinkleFox Party", "TwinkleFox Forest", "TwinkleFox Lava",
-                  "TwinkleFox Fire", "TwinkleFox Cloud", "TwinkleFox Ocean",
-                };
-                const uint32_t count = sizeof(EFFECTS) / sizeof(EFFECTS[0]);
-                uint32_t index = random_uint32() % count;
-                if (id(autoplay_effect) == EFFECTS[index])
-                  index = (index + 1) % count;
-                id(autoplay_effect) = EFFECTS[index];
-                auto call = id(led).turn_on();
-                call.set_effect(EFFECTS[index]);
-                call.perform();
-            - delay: ${autoplay_period}

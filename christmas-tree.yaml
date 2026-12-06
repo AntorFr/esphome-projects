@@ -1,0 +1,47 @@
+# Read by the Fleet for ESPHome add-on. Do not remove.
+# esphome-fleet:
+#   tags: day_only
+
+# Christmas tree in the living room: D1 mini (ESP8266, 4 MB), 200 WS2812 on D1 (GPIO5), RGB.
+# Formerly the SmartIot firmware "led_RGB-d1" v2.6.1 (MAC 48:3f:da:95:a3:ac). Its binary is
+# the same build as "led-d1" (teddy-light, D1 proven: same binary as parent-bed-light) except
+# the colour order: apart from addresses shifted by the longer firmware name, only the
+# channel byte offsets of the FastLED output differ; the pin masks are identical.
+#
+# First flash over the old firmware's MQTT update: its layout keeps 2 MB for programs, so the
+# image may take up to ~1.5 MB. Later updates are ordinary ESPHome OTA.
+# D1 means NeoPixelBus bit-bang: interrupts are off while a frame goes out (6 ms for 200
+# LEDs). If wifi drops while an effect runs, set esphome: loop_interval: 33ms (30 frames/s).
+
+substitutions:
+  device_name: christmas-tree
+  friendly_name: "Sapin"
+  area: "Salon"
+  led_pin: D1
+  led_type: RGB
+  num_leds: "200"
+  led_icon: "mdi:pine-tree"
+  # The old firmware switched to a random effect every 45 s (auto_play_duration).
+  autoplay_period: 45s
+
+esphome:
+  name: ${device_name}
+  friendly_name: ${friendly_name}
+  area: ${area}
+
+esp8266:
+  board: d1_mini
+  # The old firmware got Home Assistant's last command back at boot (a retained message), so
+  # the tree came back on when plugged in. Keeping the state in flash does the same.
+  restore_from_flash: true
+
+logger:
+
+captive_portal:
+
+# Default: after 10 boots that never reach "boot successful", boot into OTA-only mode.
+safe_mode:
+
+packages:
+  device_base: !include packages/device_base.yaml
+  smartiot_led: !include packages/smartiot_led.yaml
