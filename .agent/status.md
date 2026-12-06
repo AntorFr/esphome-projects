@@ -1,6 +1,14 @@
 # Status — esphome-projects
 > MàJ : 2026-12-06
 
+**Motifs du sapin (2026-12-06, flashé)** : sept motifs propres au sapin, dessinés du pied (LED 0,
+côté contrôleur) à la cime, ajoutés à sa lecture automatique : sucre d'orge, ampoules rétro en
+chenillard, bougies, boules de Noël, comète, neige qui tombe et s'accumule au pied, remplissage
+couleur par couleur (`packages/christmas_tree_effects.h`). Alimentation du sapin inconnue : ces
+motifs, qui allument presque toute la guirlande, se limitent à ~3 A estimés. Testés un par un sur
+le sapin sans redémarrage ; rendu à juger de visu.
+- [ ] Juger les motifs de visu (vitesses, couleurs) ; baisser `MAX_MA` si le sapin redémarre.
+
 **Sapin du salon `christmas-tree` (2026-12-06, flashé et adopté dans HA)** : passage du vieux firmware SmartIot `led_RGB-d1`
 v2.6.1 à ESPHome 2026.11.2 par la mise à jour MQTT de SmartIot. D1 mini, 200 WS2812 sur D1, ordre
 RGB : son binaire est celui de `led-d1` (ourson, D1 prouvé) à l'ordre des couleurs près (comparaison

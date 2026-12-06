@@ -23,11 +23,15 @@ substitutions:
   led_icon: "mdi:pine-tree"
   # The old firmware switched to a random effect every 45 s (auto_play_duration).
   autoplay_period: 45s
+  # The tree's own effects below join the old ones in autoPlay.
+  autoplay_extra: '"Candy Cane", "Retro Bulbs", "Candles", "Baubles", "Comet", "Snowfall", "Fill Up",'
 
 esphome:
   name: ${device_name}
   friendly_name: ${friendly_name}
   area: ${area}
+  includes:
+    - packages/christmas_tree_effects.h
 
 esp8266:
   board: d1_mini
@@ -45,3 +49,52 @@ safe_mode:
 packages:
   device_base: !include packages/device_base.yaml
   smartiot_led: !include packages/smartiot_led.yaml
+
+# The tree's own effects, on top of the old firmware's (packages/smartiot_led.yaml). Drawn from the
+# foot (LED 0, next to the controller) to the top: see packages/christmas_tree_effects.h.
+light:
+  - id: !extend led
+    effects:
+      - addressable_lambda:
+          name: "Candy Cane"
+          update_interval: 120ms
+          lambda: |-
+            static uint32_t step = 0;
+            if (initial_run) step = 0;
+            christmas_tree::candy_cane(it, step++, id(led).current_values.get_brightness());
+      - addressable_lambda:
+          name: "Retro Bulbs"
+          update_interval: 400ms
+          lambda: |-
+            static uint32_t step = 0;
+            if (initial_run) step = 0;
+            christmas_tree::retro_bulbs(it, step++, id(led).current_values.get_brightness());
+      - addressable_lambda:
+          name: "Candles"
+          update_interval: 60ms
+          lambda: |-
+            christmas_tree::candles(it, initial_run, id(led).current_values.get_brightness());
+      - addressable_lambda:
+          name: "Baubles"
+          update_interval: 50ms
+          lambda: |-
+            christmas_tree::baubles(it, millis(), id(led).current_values.get_brightness());
+      - addressable_lambda:
+          name: "Comet"
+          update_interval: 25ms
+          lambda: |-
+            static uint32_t step = 0;
+            if (initial_run) step = 0;
+            christmas_tree::comet(it, step++);
+      - addressable_lambda:
+          name: "Snowfall"
+          update_interval: 40ms
+          lambda: |-
+            christmas_tree::snowfall(it, initial_run, id(led).current_values.get_brightness());
+      - addressable_lambda:
+          name: "Fill Up"
+          update_interval: 30ms
+          lambda: |-
+            static uint32_t step = 0;
+            if (initial_run) step = 0;
+            christmas_tree::fill_up(it, step++, id(led).current_values.get_brightness());

@@ -2,7 +2,12 @@
 # and a turn-on without an effect brings back the last one, as the old firmware did.
 # The device sets these substitutions:
 #   led_pin, led_type (colour order), num_leds, led_icon,
-#   autoplay_period (the old firmware's auto_play_duration).
+#   autoplay_period (the old firmware's auto_play_duration),
+#   and may set autoplay_extra: its own effects added to autoPlay, as C strings ending with
+#   commas ('"Comet", "Snowfall",').
+
+substitutions:
+  autoplay_extra: ""
 
 esphome:
   on_boot:
@@ -196,7 +201,8 @@ script:
             lambda: 'return id(autoplay_active) && id(led).remote_values.is_on();'
           then:
             - lambda: |-
-                // Mirrors the old firmware's autoplay list, mapped onto the effects above.
+                // Mirrors the old firmware's autoplay list, mapped onto the effects above,
+                // plus the device's own (autoplay_extra).
                 static const char *const EFFECTS[] = {
                   "Confetti", "Stars", "Pride", "Sinelon",
                   "Color Twinkles Cloud", "Color Twinkles Rainbow", "Color Twinkles Rainbow Glitter",
@@ -205,6 +211,7 @@ script:
                   "TwinkleFox Blue White", "TwinkleFox Fairy", "TwinkleFox Snow", "TwinkleFox Ice",
                   "TwinkleFox Retro C9", "TwinkleFox Party", "TwinkleFox Forest", "TwinkleFox Lava",
                   "TwinkleFox Fire", "TwinkleFox Cloud", "TwinkleFox Ocean",
+                  ${autoplay_extra}
                 };
                 const uint32_t count = sizeof(EFFECTS) / sizeof(EFFECTS[0]);
                 uint32_t index = random_uint32() % count;
