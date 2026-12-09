@@ -1,5 +1,17 @@
 # Status — esphome-projects
-> MàJ : 2026-12-06
+> MàJ : 2026-12-09
+
+**Bouilloire `smart-kettle-kitchen` : erreurs à répétition (2026-12-09, v0.9.1 flashée en ESPHome
+2026.11.2)** : diagnostic sur l'historique HA — chaque passage en « Error » tombe sur un saut de la
+sonde (93 → 73 → 93 °C en une seconde, bouilloire posée, chauffe coupée), que la sécurité « plus de
+10 °C par seconde » ou le test de sonde avant chauffe prend, à juste titre, pour une sonde en panne.
+Sauts rares le 29/11, fréquents depuis le 2/12, surtout après une ébullition : mauvais contact
+supposé (connecteur bouilloire/socle, ou sonde dans le fond). Firmware corrigé au passage : motif de
+l'erreur publié dans HA (« Kettle Fault », avec les valeurs en cause) ; maintien au chaud → ébullition
+referme le relais (avant : aucune chauffe, puis erreur) ; garde « plus de lecture de la sonde depuis
+5 s » sur son propre minuteur (avant : jamais déclenchée). Seuil de 10 °C/s inchangé.
+- [ ] Test en cours (utilisateur) : autre bouilloire sur le même socle. Sauts persistants → socle
+  (connecteur, carte) ; disparus → bouilloire d'origine (sonde ou son connecteur).
 
 **Motifs du sapin (2026-12-06, flashé)** : sept motifs propres au sapin, dessinés du pied (LED 0,
 côté contrôleur) à la cime, ajoutés à sa lecture automatique : sucre d'orge, ampoules rétro en
@@ -48,7 +60,8 @@ filtration, sonde de la bouilloire) reste brut en interne, HA reçoit une copie 
 (même entité, historique continu). Packages : Shelly Plus 2PM, 2PM Gen3, Pro 1PM, Pro 2PM,
 1PM Gen4, Nous A5T, A1T, LD2450 ; appareils : bouilloire, relais BLE du garage, PAC piscine,
 prise onduleur (seuil 20 W). 30 configs validées, compilation testée sur un ESP32 et un ESP8266.
-- [ ] Flasher les 30 appareils (effet au flash de chacun ; rien ne change avant).
+- [ ] Flasher les 30 appareils (effet au flash de chacun ; rien ne change avant). Fait : bouilloire
+  (2026-12-09, avec son correctif).
 
 **Décors de nuit (2026-11-20, flashé sur les deux horloges en ESPHome 2026.11.0)** : horloges à LED — sous 50 % de
 luminosité (coucher), les quatre thèmes restent affichés au lieu de l'horloge nue, en version nuit

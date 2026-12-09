@@ -10,7 +10,7 @@ esphome:
   area: ${area}
   project: 
     name: AntorFR.Smart Kettle
-    version: 0.9.0
+    version: 0.9.1
   on_boot:
     priority: -10
     then:
@@ -99,6 +99,30 @@ time:
   - platform: homeassistant
     id: homeassistant_time
 
+# NTC watchdog on its own clock: the control loop runs only when a reading
+# arrives, so it can never notice the readings stopping. Heating with no
+# reading for more than 5 s → emergency stop.
+interval:
+  - interval: 1s
+    then:
+      - lambda: |-
+          int state = id(kettle_state);
+          if (state == 0 || state == 5) return;
+          if (id(last_ntc_update) == 0) return;
+          uint32_t silent = millis() - id(last_ntc_update);
+          if (silent <= 5000) return;
+          id(burst_ctrl).stop();
+          id(heater_switch_relay).turn_off();
+          id(kettle_state) = 5;
+          id(kettle_fault) = 5;
+          ESP_LOGE("safety", "NTC WATCHDOG: no reading for %lu ms - emergency stop!",
+                   (unsigned long) silent);
+          char detail[64];
+          snprintf(detail, sizeof(detail), "no reading for %lu s", (unsigned long) (silent / 1000));
+          id(fault_detail) = detail;
+          id(buzzer_alarm).execute();
+          id(on_state_change).execute();
+
 
 text_sensor:
   - platform: version
@@ -107,6 +131,12 @@ text_sensor:
     name: "Kettle State"
     id: kettle_state_text
     icon: "mdi:kettle"
+  # Why the kettle is in Error, with the readings that tripped it
+  # ("Rate of rise: 93 -> 73 °C in 1 s"). "None" outside the Error state.
+  - platform: template
+    name: "Kettle Fault"
+    id: kettle_fault_text
+    icon: "mdi:alert-circle-outline"
 
 
 globals:
@@ -130,11 +160,18 @@ globals:
     restore_value: no
     initial_value: '0'
 
-  # Fault code: 0=none, 1=overheat, 2=max_time, 3=dry_fire, 4=ntc_test_fail, 5=ntc_watchdog, 6=rate_of_rise
+  # Fault code: 0=none, 1=overheat, 2=max_time, 3=dry_fire, 4=ntc_test_fail, 5=ntc_watchdog, 6=rate_of_rise, 99=forced
+  # Published to Home Assistant as "Kettle Fault" (text) on every state change
   - id: kettle_fault
     type: int
     restore_value: no
     initial_value: '0'
+
+  # Readings behind the current fault, shown next to its name in "Kettle Fault"
+  - id: fault_detail
+    type: std::string
+    restore_value: no
+    initial_value: '""'
 
   # Last NTC update timestamp (for watchdog: >5s without update → kill heater)
   - id: last_ntc_update
@@ -346,15 +383,21 @@ script:
           float post_T = id(ntc_temperature).state;
           ESP_LOGW("ntc_test", "POST-PERTURB: V=%.4f V, R=%.1f Ohm, T=%.1f C", post_V, post_R, post_T);
           
+          char detail[64];
           if (std::isnan(post_T)) {
             ESP_LOGE("ntc_test", "FAIL: T is NaN after perturbation - ADC chain broken");
             id(ntc_validated) = false;
+            id(fault_detail) = "NTC reads nothing (ADC chain)";
           } else if (post_T < 0.0f) {
             ESP_LOGE("ntc_test", "FAIL: T=%.1f C < 0 - NTC not recovered (open circuit?)", post_T);
             id(ntc_validated) = false;
+            snprintf(detail, sizeof(detail), "NTC open circuit (%.1f °C)", post_T);
+            id(fault_detail) = detail;
           } else if (post_T > 105.0f) {
             ESP_LOGE("ntc_test", "FAIL: T=%.1f C > 105 - reading stuck high", post_T);
             id(ntc_validated) = false;
+            snprintf(detail, sizeof(detail), "NTC stuck high (%.1f °C)", post_T);
+            id(fault_detail) = detail;
           } else {
             ESP_LOGI("ntc_test", "NTC CHECK PASS: T=%.1f C in normal range", post_T);
             id(ntc_validated) = true;
@@ -370,6 +413,9 @@ script:
             if (freq < 80.0f || freq > 120.0f) {
               ESP_LOGE("ntc_test", "FAIL: zero-cross %.1f Hz out of range [80-120] - mains/circuit issue", freq);
               id(ntc_validated) = false;
+              char detail[64];
+              snprintf(detail, sizeof(detail), "zero-cross %.0f edges/s (80-120 expected)", freq);
+              id(fault_detail) = detail;
             } else {
               ESP_LOGI("ntc_test", "ZERO-CROSS PASS: %.1f Hz", freq);
             }
@@ -436,6 +482,21 @@ script:
           else
             id(kettle_state_text).publish_state("Unknown");
 
+          // Fault reason, for Home Assistant: the state alone only says "Error"
+          std::string fault = "None";
+          if (s == 5) {
+            const char* faults[] = {"Unknown", "Overheat", "Max heat time", "Dry fire",
+                                    "Pre-heat test failed", "NTC watchdog", "Rate of rise"};
+            int f = id(kettle_fault);
+            if (f >= 1 && f <= 6) fault = faults[f];
+            else if (f == 99) fault = "Forced (debug)";
+            else fault = "Unknown (" + std::to_string(f) + ")";
+            if (!id(fault_detail).empty()) fault += ": " + id(fault_detail);
+          } else {
+            id(fault_detail).clear();
+          }
+          id(kettle_fault_text).publish_state(fault);
+
   # Main control loop - triggered by NTC temperature updates (event-driven, every ~1s)
   - id: control_loop
     mode: single
@@ -447,21 +508,10 @@ script:
           int target = id(kettle_target_temperature);
           
           // === SAFETY CHECKS (always active) ===
-          
-          // NTC watchdog: no update in >5s → kill heater
-          if (state != 0 && state != 5) {
-            if (id(last_ntc_update) > 0 && millis() - id(last_ntc_update) > 5000) {
-              id(burst_ctrl).stop();
-              id(heater_switch_relay).turn_off();
-              id(kettle_state) = 5;
-              id(kettle_fault) = 5;
-              ESP_LOGE("safety", "NTC WATCHDOG: no update in >5s - emergency stop!");
-              id(buzzer_alarm).execute();
-              id(on_state_change).execute();
-              return;
-            }
-          }
-          
+          // The NTC watchdog is not here: this loop only runs when a reading
+          // arrives, so it could never see the readings stop. See interval:.
+          char detail[64];
+
           // Rate of rise: >10°C/s → sensor malfunction
           if (state != 0 && state != 5) {
             int delta_temp = cur_temp - id(prev_temperature);
@@ -472,6 +522,8 @@ script:
               id(kettle_fault) = 6;
               ESP_LOGE("safety", "RATE OF RISE: %d°C/s (prev=%d, cur=%d) - sensor fault!",
                        delta_temp, id(prev_temperature), cur_temp);
+              snprintf(detail, sizeof(detail), "%d -> %d °C in 1 s", id(prev_temperature), cur_temp);
+              id(fault_detail) = detail;
               id(buzzer_alarm).execute();
               id(on_state_change).execute();
               return;
@@ -491,6 +543,8 @@ script:
             id(kettle_state) = 5;
             id(kettle_fault) = 1;
             ESP_LOGE("safety", "OVERHEAT: %d°C - emergency stop!", cur_temp);
+            snprintf(detail, sizeof(detail), "%d °C", cur_temp);
+            id(fault_detail) = detail;
             id(buzzer_alarm).execute();
             id(on_state_change).execute();
             return;
@@ -504,6 +558,8 @@ script:
               id(kettle_state) = 5;
               id(kettle_fault) = 2;
               ESP_LOGE("safety", "MAX_HEAT_TIME (10min) - emergency stop!");
+              snprintf(detail, sizeof(detail), "still %d °C after 10 min", cur_temp);
+              id(fault_detail) = detail;
               id(buzzer_alarm).execute();
               id(on_state_change).execute();
               return;
@@ -533,6 +589,8 @@ script:
                 id(kettle_state) = 5;
                 id(kettle_fault) = 3;
                 ESP_LOGE("safety", "DRY FIRE: +%d°C in %lus", rise, elapsed/1000);
+                snprintf(detail, sizeof(detail), "+%d °C in %lu s", rise, (unsigned long) (elapsed / 1000));
+                id(fault_detail) = detail;
                 id(buzzer_alarm).execute();
                 id(on_state_change).execute();
                 return;
@@ -620,6 +678,14 @@ script:
                 id(kettle_state) = 0;  // Always IDLE after boil
                 ESP_LOGI("kettle", "Boil complete at %d°C", cur_temp);
                 id(buzzer_beep_done).execute();
+              } else if (!id(heater_switch_relay).state && strcmp("${heater_enabled}", "true") == 0) {
+                // Coming from KEEP_WARM, the relay is open once the target is
+                // reached: the triac alone would fire into nothing, and the
+                // kettle would end in MAX_HEAT_TIME or DRY FIRE. Close the relay
+                // first, triac on the next reading once its contacts have settled.
+                id(heater_switch_relay).turn_on();
+                ESP_LOGI("heater", "Relay ON for BOIL (was open)");
+                id(burst_ctrl).set_power(0);
               } else {
                 id(burst_ctrl).set_power(10);  // Full power
               }
@@ -1055,6 +1121,7 @@ switch:
       - lambda: |-
           id(kettle_state) = 5;
           id(kettle_fault) = 99;
+          id(fault_detail).clear();
           ESP_LOGW("debug", "Error mode FORCED ON");
           id(on_state_change).execute();
     turn_off_action:
