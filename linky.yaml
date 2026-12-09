@@ -64,11 +64,17 @@ uart:
   baud_rate: 9600           # Mode standard (était 1200)
   parity: EVEN
   data_bits: 7
-  rx_buffer_size: 512
+  # Room for a few standard-mode frames (~900 bytes each, about one per second).
+  rx_buffer_size: 4096
 
 teleinfo:
   id: myteleinfo
-  update_interval: 5s
+  # teleinfo reads one frame per update. On this board about 25 groups per frame fail their
+  # checksum (measured 2026-12-09, at 5s and at 200ms alike), so a given index is only read
+  # in one frame out of two. Polling every 200ms reads a frame every ~1.25s instead of every
+  # ~5.5s, which gives the median filters below enough good readings; they also thin out
+  # the updates sent to Home Assistant.
+  update_interval: 200ms
   historical_mode: false     # Mode standard (était true)
 
 time:
@@ -109,6 +115,12 @@ sensor:
     state_class: measurement
     icon: mdi:current-ac
     entity_category: diagnostic
+    # Median of 5 readings: skips one-off misreads, one update about every 10 seconds.
+    filters: &measure_filters
+      - median:
+          window_size: 5
+          send_every: 5
+          send_first_at: 1
 
   # Index option Tempo (EASF01-06 remplacent BBRHxxxx)
   - platform: teleinfo
@@ -119,9 +131,17 @@ sensor:
     device_class: energy
     state_class: total_increasing
     accuracy_decimals: 3
-    filters:
+    # The teleinfo checksum is a 6-bit sum, so a damaged group still passes it now and then:
+    # an index then reads with a wrong digit for a single frame (988.8 -> 888.8 kWh). Home
+    # Assistant takes any drop of a total_increasing sensor as a meter reset and counts the
+    # whole index again when it comes back. The median of 5 readings drops such one-off
+    # values; an index is published about every 10 seconds.
+    filters: &index_filters
       - multiply: 0.001
-      - max:
+      - median:
+          window_size: 5
+          send_every: 5
+          send_first_at: 5
     on_value:
       - script.execute: compute_index_total
   - platform: teleinfo
@@ -132,9 +152,7 @@ sensor:
     device_class: energy
     state_class: total_increasing
     accuracy_decimals: 3
-    filters:
-      - multiply: 0.001
-      - max:
+    filters: *index_filters
     on_value:
       - script.execute: compute_index_total
   - platform: teleinfo
@@ -145,9 +163,7 @@ sensor:
     device_class: energy
     state_class: total_increasing
     accuracy_decimals: 3
-    filters:
-      - multiply: 0.001
-      - filter_out: 0.0
+    filters: *index_filters
     on_value:
       - script.execute: compute_index_total
   - platform: teleinfo
@@ -158,9 +174,7 @@ sensor:
     device_class: energy
     state_class: total_increasing
     accuracy_decimals: 3
-    filters:
-      - multiply: 0.001
-      - filter_out: 0.0
+    filters: *index_filters
     on_value:
       - script.execute: compute_index_total
   - platform: teleinfo
@@ -171,9 +185,7 @@ sensor:
     device_class: energy
     state_class: total_increasing
     accuracy_decimals: 3
-    filters:
-      - multiply: 0.001
-      - filter_out: 0.0
+    filters: *index_filters
     on_value:
       - script.execute: compute_index_total
   - platform: teleinfo
@@ -184,9 +196,7 @@ sensor:
     device_class: energy
     state_class: total_increasing
     accuracy_decimals: 3
-    filters:
-      - multiply: 0.001
-      - filter_out: 0.0
+    filters: *index_filters
     on_value:
       - script.execute: compute_index_total
   
@@ -208,6 +218,7 @@ sensor:
     device_class: current
     state_class: measurement
     icon: mdi:current-ac
+    filters: *measure_filters
 
   # Tension Instantanée (nouveau en mode standard)
   - platform: teleinfo
@@ -217,6 +228,7 @@ sensor:
     device_class: voltage
     state_class: measurement
     icon: mdi:sine-wave
+    filters: *measure_filters
 
   # Puissance apparente soutirée (SINSTS remplace PAPP)
   - platform: teleinfo
@@ -227,6 +239,10 @@ sensor:
     state_class: measurement
     device_class: apparent_power
     icon: mdi:gauge
+    filters: *measure_filters
+    on_raw_value:
+      # Any SINSTS group, even one the filter holds back, proves the link is alive.
+      - lambda: id(tic_last_frame_ms) = millis();
     on_value:
       - sensor.template.publish:
           id: puiss_used
@@ -241,6 +257,7 @@ sensor:
     state_class: measurement
     device_class: apparent_power
     icon: mdi:transmission-tower-import
+    filters: *measure_filters
 
   # Énergie active injectée totale (nouveau en mode standard)
   - platform: teleinfo
@@ -251,8 +268,7 @@ sensor:
     state_class: total_increasing
     icon: mdi:transmission-tower-import
     accuracy_decimals: 3
-    filters:
-      - multiply: 0.001
+    filters: *index_filters
 
   # Puissance maximale soutirée du jour (remplace IMAX, en VA au lieu de A)
   - platform: teleinfo
@@ -263,6 +279,7 @@ sensor:
     state_class: measurement
     icon: mdi:gauge
     entity_category: diagnostic
+    filters: *measure_filters
 
  # Puissance utilisée
   - platform: template
@@ -467,12 +484,31 @@ script:
   - id: compute_index_total
     mode: restart
     then:
-      - sensor.template.publish:
-          id: index_total
-          state: !lambda |-
-            return id(index_bleu_HC).state
-             +id(index_bleu_HP).state
-             +id(index_blanc_HC).state
-             +id(index_blanc_HP).state
-             +id(index_rouge_HC).state
-             +id(index_rouge_HP).state;
+      - lambda: |-
+          const float total = id(index_bleu_HC).state
+             + id(index_bleu_HP).state
+             + id(index_blanc_HC).state
+             + id(index_blanc_HP).state
+             + id(index_rouge_HC).state
+             + id(index_rouge_HP).state;
+          // Until every index has been read once (after a boot), the sum is NaN: publish nothing.
+          if (!std::isnan(total)) id(index_total).publish_state(total);
+
+globals:
+  - id: tic_last_frame_ms
+    type: uint32_t
+    initial_value: '0'
+
+interval:
+  # On 27 March 2026 the board stayed online for 34 hours without reading a single frame,
+  # until it was restarted. If nothing has come from the meter for 10 minutes, restart.
+  - interval: 60s
+    then:
+      - lambda: |-
+          const uint32_t now = millis();
+          if (now < 10 * 60 * 1000) return;
+          const uint32_t silent_ms = now - id(tic_last_frame_ms);
+          if (silent_ms > 10 * 60 * 1000) {
+            ESP_LOGE("linky", "No teleinfo frame for %u s, restarting", (unsigned) (silent_ms / 1000));
+            App.safe_reboot();
+          }
