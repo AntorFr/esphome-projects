@@ -386,6 +386,20 @@ sensor:
     name: "Heures appoint ECS"  # DHW Heater Operations Hours (TOP91)
     entity_category: diagnostic
 
+  # How the heat pump declares its backup heater: configured power (TOP147)
+  # and installer custom-menu switch (TOP167, 0 = inactive, 1 = active)
+  - platform: heishamon
+    heishamon_id: heisha_main
+    topic: "internal_heater_capacity"
+    name: "Puissance appoint"
+    entity_category: diagnostic
+
+  - platform: heishamon
+    heishamon_id: heisha_main
+    topic: "backup_heater_enable"
+    name: "Appoint activé (menu installateur)"
+    entity_category: diagnostic
+
   - platform: heishamon
     heishamon_id: heisha_main
     topic: "sterilization_max_time"
@@ -419,11 +433,6 @@ sensor:
     name: "Courbe zone 1 — ext. min"  # Zone 1 Heat Curve Outside Low (TOP34)
 
   # ============== AUTO MODE TEMPERATURES ==============
-  - platform: heishamon
-    heishamon_id: heisha_main
-    topic: "heater_on_outdoor_temp"
-    name: "Seuil ext. marche appoint"  # Heater On Outdoor Temperature (TOP78)
-
   # ============== HOLIDAY TEMPERATURES ==============
   - platform: heishamon
     heishamon_id: heisha_main
@@ -490,11 +499,6 @@ binary_sensor:
 
   - platform: heishamon
     heishamon_id: heisha_main
-    topic: "room_heater_state"
-    name: "Appoint chauffage actif"  # Room Heater State (TOP59)
-
-  - platform: heishamon
-    heishamon_id: heisha_main
     topic: "internal_heater_state"
     name: "Résistance interne"  # Internal Heater (TOP60)
 
@@ -502,11 +506,6 @@ binary_sensor:
     heishamon_id: heisha_main
     topic: "external_heater_state"
     name: "Résistance externe"  # External Heater (TOP61)
-
-  - platform: heishamon
-    heishamon_id: heisha_main
-    topic: "force_heater_state"
-    name: "Forçage appoint"  # Force Heater State (TOP68)
 
   - platform: heishamon
     heishamon_id: heisha_main
@@ -554,6 +553,15 @@ text_sensor:
 # =============================================================================
 select:
   # Control selects (send commands when changed)
+  # Backup heater for room heating: Blocked or Free (SET45, read back from TOP59).
+  # Free only allows it: the heat pump still starts it below "Seuil ext. marche
+  # appoint". Home Assistant frees it on the nights before a red Tempo day.
+  - platform: heishamon
+    heishamon_id: heisha_main
+    type: "room_heater_state"
+    name: "Appoint chauffage"
+    entity_category: config
+
   - platform: heishamon
     heishamon_id: heisha_main
     type: "operating_mode"
@@ -603,6 +611,14 @@ select:
 # NUMBERS - Temperature setpoints and control parameters (all are config)
 # =============================================================================
 number:
+  # Outdoor temperature under which the backup heater may run (SET46, read back
+  # from TOP78). -9 °C by default.
+  - platform: heishamon
+    heishamon_id: heisha_main
+    type: "heater_on_outdoor_temp"
+    name: "Seuil ext. marche appoint"
+    entity_category: config
+
   - platform: heishamon
     heishamon_id: heisha_main
     type: "dhw_target_temp"
@@ -684,6 +700,14 @@ switch:
     heishamon_id: heisha_main
     topic: "force_dhw"
     name: "Forçage ECS"  # Force DHW (SET4-TOP2)
+
+  # Emergency heating on the backup heater (read back from TOP68): the heat pump
+  # only acts on it while it is in error, as the remote's "Force heater" button
+  - platform: heishamon
+    heishamon_id: heisha_main
+    topic: "force_heater"
+    name: "Forçage appoint"
+    entity_category: config
 
   - platform: heishamon
     heishamon_id: heisha_main
