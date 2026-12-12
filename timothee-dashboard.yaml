@@ -46,6 +46,11 @@ packages:
     file: packages/fonts/montserrat_fr.yaml
     ref: main
     refresh: 0s
+  images:
+    url: https://github.com/AntorFr/esphome-dashboard
+    file: packages/images/decor.yaml
+    ref: main
+    refresh: 0s
 
 external_components:
   - source:
@@ -450,6 +455,9 @@ ha_dashboard:
   font_decor: ha_font_decor
   font_decor_sm: ha_font_decor_sm
   font_decor_bg: ha_font_decor_bg
+  image_new_year: ha_image_new_year
+  image_new_year_corner: ha_image_new_year_corner
+  image_new_year_bg: ha_image_new_year_bg
   ambiance:
     id: dash_ambiance
     name: Ambiance
