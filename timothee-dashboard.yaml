@@ -316,6 +316,12 @@ homeassistant_addon:
       entity_id: light.led_matrix
     - id: light_crystal
       entity_id: light.veilleuse_crystal
+  # Clock list entities (display mode, ambiance) for the select cards.
+  selects:
+    - id: clock_mode
+      entity_id: select.display_mode
+    - id: clock_ambiance
+      entity_id: select.chambre_timothee_timothee_bibliotheque_ambiance
 
 # Climate proxies: heat-only radiator + cool-only baillconnect AC (real hvac_modes drive the
 # on-device mode sheet). internal: not exposed to HA, only surfaced on the dashboard.
@@ -462,6 +468,25 @@ ha_dashboard:
       cards:
         - { type: cover, cover_id: cover_volet, name: "Volet", color: "#577EFF", cover_kind: shutter }
         - { type: light, light_id: light_horloge, name: "Horloge", color: "#00BCD4" }
+        - type: select
+          select_id: clock_mode
+          name: "Mode horloge"
+          icon: clock-digital
+          options:
+            Light:   { label: Lampe,   icon: lightbulb-on-outline }
+            Clock:   { label: Horloge, icon: clock-digital }
+            Weather: { label: Météo,   icon: weather-partly-cloudy }
+        - type: select
+          select_id: clock_ambiance
+          name: "Ambiance horloge"
+          icon: party-popper
+          options:
+            Normal:         { icon: clock-outline }
+            Noël:           { icon: pine-tree }
+            Reveillon:      { label: Réveillon, icon: glass-wine }
+            Halloween:      { icon: halloween }
+            Pokémon:        { icon: pokeball }
+            Harry Potter:   { icon: wizard-hat }
         - { type: climate, climate_id: climate_timothee, name: "Radiateur", climate_kind: radiator }
         - { type: climate, climate_id: clim_timothee, name: "Clim", climate_kind: ac }
     - name: "Ambiance"

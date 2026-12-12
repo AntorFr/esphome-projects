@@ -325,6 +325,12 @@ homeassistant_addon:
       entity_id: light.chambre_emilie_plafonnier
     - id: light_horloge
       entity_id: light.emilie_clock_led_matrix
+  # Clock list entities (display mode, ambiance) for the select cards.
+  selects:
+    - id: clock_mode
+      entity_id: select.emilie_clock_display_mode
+    - id: clock_ambiance
+      entity_id: select.chambre_emilie_horloge_emilie_ambiance
 
 # Configurable settings, exposed to HA AND driven by the on-device settings shade (single
 # source of truth). Each applies its effect in on_value and persists (restore_value).
@@ -449,6 +455,25 @@ ha_dashboard:
       cards:
         - { type: light, light_id: light_plafonnier, name: "Plafonnier", color: "#FFB020" }
         - { type: light, light_id: light_horloge,    name: "Horloge",    color: "#00BCD4" }
+        - type: select
+          select_id: clock_mode
+          name: "Mode horloge"
+          icon: clock-digital
+          options:
+            Light:   { label: Lampe,   icon: lightbulb-on-outline }
+            Clock:   { label: Horloge, icon: clock-digital }
+            Weather: { label: Météo,   icon: weather-partly-cloudy }
+        - type: select
+          select_id: clock_ambiance
+          name: "Ambiance horloge"
+          icon: party-popper
+          options:
+            Normal:         { icon: clock-outline }
+            Noël:           { icon: pine-tree }
+            Reveillon:      { label: Réveillon, icon: glass-wine }
+            Halloween:      { icon: halloween }
+            Pokémon:        { icon: pokeball }
+            Harry Potter:   { icon: wizard-hat }
     - name: "Chambre"
       icon: sofa
       cards:
