@@ -1,7 +1,7 @@
 substitutions:
   rotation: 180°
-  # Halloween, Christmas, Pokémon and Harry Potter ambiances: pause between two characters passing
-  # over the time (ms).
+  # Halloween, Christmas, New Year's Eve, Pokémon and Harry Potter ambiances: pause between two
+  # characters passing over the time (ms).
   decor_gap_min: "45000"
   decor_gap_max: "120000"
 
@@ -10,6 +10,7 @@ esphome:
     - packages/matrix_decor.h
     - packages/matrix_halloween.h
     - packages/matrix_christmas.h
+    - packages/matrix_reveillon.h
     - packages/matrix_pokemon.h
     - packages/matrix_harry_potter.h
   on_boot:
@@ -22,6 +23,8 @@ esphome:
             halloween_decor.set_gap(${decor_gap_min}, ${decor_gap_max});
             christmas_decor.seed(random_uint32());
             christmas_decor.set_gap(${decor_gap_min}, ${decor_gap_max});
+            reveillon_decor.seed(random_uint32());
+            reveillon_decor.set_gap(${decor_gap_min}, ${decor_gap_max});
             pokemon_decor.seed(random_uint32());
             pokemon_decor.set_gap(${decor_gap_min}, ${decor_gap_max});
             harry_potter_decor.seed(random_uint32());
@@ -66,7 +69,8 @@ select:
         }
   # House ambiance, set by HA's ambiance automation (same options as input_select.maison_ambiance)
   # and remembered across reboots. In Clock mode, Halloween: pumpkin and passing characters;
-  # Noël: Christmas tree and passing characters. Pokémon and Harry Potter are the clock's own:
+  # Noël: Christmas tree and passing characters; Reveillon: champagne flute and fireworks, confetti,
+  # the new year's number... passing over the time. Pokémon and Harry Potter are the clock's own:
   # chosen by hand (the house has no such ambiances), Pikachu and passing Pokémon, or Hedwig and
   # passing characters, until the house ambiance next changes and the automation sets it again.
   - platform: template
@@ -192,14 +196,15 @@ display:
                 case 1: {
                   bool halloween = id(clock_ambiance).current_option() == "Halloween";
                   bool christmas = id(clock_ambiance).current_option() == "Noël";
+                  bool reveillon = id(clock_ambiance).current_option() == "Reveillon";
                   bool pokemon = id(clock_ambiance).current_option() == "Pokémon";
                   bool harry_potter = id(clock_ambiance).current_option() == "Harry Potter";
-                  if(halloween || christmas || pokemon || harry_potter) {
-                    // Halloween / Noël / Pokémon / Harry Potter: the pumpkin, the Christmas tree,
-                    // Pikachu or Hedwig takes the clock icon's place and characters pass over the
-                    // time, which keeps the light's colour (the evening routine uses it). Dimmed
-                    // below half brightness (bedtime), the decor turns to its night version: all
-                    // in one dim red, details drawn by unlit pixels.
+                  if(halloween || christmas || reveillon || pokemon || harry_potter) {
+                    // Halloween / Noël / Reveillon / Pokémon / Harry Potter: the pumpkin, the
+                    // Christmas tree, the champagne flute, Pikachu or Hedwig takes the clock icon's
+                    // place and characters pass over the time, which keeps the light's colour (the
+                    // evening routine uses it). Dimmed below half brightness (bedtime), the decor
+                    // turns to its night version: all in one dim red, details drawn by unlit pixels.
                     bool night = brightness < 0.50f;
                     auto now = id(_time).now();
                     it.strftime(11, -4, id(monobit), light_color, "%H:%M", now);
@@ -212,6 +217,11 @@ display:
                       halloween_decor.draw(put, millis(), 11 + w, night);
                     else if(christmas)
                       christmas_decor.draw(put, millis(), 11 + w, night);
+                    else if(reveillon) {
+                      // The year it wishes: the coming one in December, the current one after.
+                      reveillon_decor.set_year(now.is_valid() ? now.year + (now.month == 12 ? 1 : 0) : 0);
+                      reveillon_decor.draw(put, millis(), 11 + w, night);
+                    }
                     else if(pokemon)
                       pokemon_decor.draw(put, millis(), 11 + w, night);
                     else
