@@ -13,6 +13,7 @@ esphome:
     - packages/matrix_reveillon.h
     - packages/matrix_pokemon.h
     - packages/matrix_harry_potter.h
+    - packages/matrix_weather.h
   on_boot:
     - priority: -20
       then:
@@ -41,6 +42,12 @@ text_sensor:
   - platform: homeassistant
     id: weather
     entity_id: weather.petit_mars
+    internal: True
+  # Weather mode: a moon instead of the sun once the sun is down (HA's weather has a night state
+  # only for a clear sky). Unknown (no sun entity in HA): day icons.
+  - platform: homeassistant
+    id: sun_state
+    entity_id: sun.sun
     internal: True
 #######################################
 # Device specific Config Begins Below #
@@ -95,7 +102,7 @@ light:
     icon: "mdi:clock-digital"
     pin: ${matrix_led_pin}
     num_leds: 256
-    rgb_order: GRB
+    channel_colors: GRB
     name: "led_matrix"
     id: led_matrix_light
     default_transition_length: 0s
@@ -130,35 +137,9 @@ font:
       !"%()+*=,-_.:°0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz@
 
 image:
-  - file: "images/warning.png"
-    id: warning
-    type: RGB
-  - file: "images/sun.png"
-    id: sun
-    type: RGB
-  - file: "images/clock.png"
+  - platform: file
+    file: "images/clock.png"
     id: _clock
-    type: RGB
-  - file: "images/moon.png"
-    id: moon
-    type: RGB
-  - file: "images/cloud.png"
-    id: cloud
-    type: RGB
-  - file: "images/lightning.png"
-    id: lightning
-    type: RGB
-  - file: "images/lightning_rain.png"
-    id: lightning_rain
-    type: RGB
-  - file: "images/partcloud.png"
-    id: partcloud
-    type: RGB
-  - file: "images/rain.png"
-    id: rain
-    type: RGB
-  - file: "images/pouring.png"
-    id: pouring
     type: RGB
 
 display:
@@ -234,28 +215,22 @@ display:
                   }
                   break;
                 }
-                case 2:
-                  if(id(weather).state == "clear-night")
-                    { it.image(0, 0, id(moon));}
-                  else if (id(weather).state == "cloudy")
-                    { it.image(0, 0, id(cloud));}
-                  else if (id(weather).state == "lightning")
-                    { it.image(0, 0, id(lightning));}
-                  else if (id(weather).state == "lightning-rainy")
-                    { it.image(0, 0, id(lightning_rain));}
-                  else if (id(weather).state == "partlycloudy")
-                    { it.image(0, 0, id(partcloud));}
-                  else if (id(weather).state == "rainy")
-                    { it.image(0, 0, id(rain));}
-                  else if (id(weather).state == "pouring")
-                    { it.image(0, 0, id(pouring));}
-                  else if (id(weather).state == "sunny")
-                    { it.image(0, 0, id(sun));}
-                  else if (id(weather).state == "exceptional")
-                    { it.image(0, 0, id(warning));}
-                  
-                  it.printf(12, -4, id(monobit), light_color, "%4.1f°", id(weather_temp).state);
+                case 2: {
+                  // Weather: an animated icon per weather condition (packages/matrix_weather.h),
+                  // night version below half brightness like the decors, and the temperature
+                  // rounded to the degree, centred on the rest of the clock ("--°" while Home
+                  // Assistant gives none).
+                  bool night = brightness < 0.50f;
+                  weather_icon.set_condition(id(weather).state);
+                  auto put = [&it](int x, int y, matrix_decor::Rgb c) { it.draw_pixel_at(x, y, Color(c.r, c.g, c.b)); };
+                  weather_icon.draw(put, millis(), id(sun_state).state == "below_horizon", night);
+                  float temp = id(weather_temp).state;
+                  if(std::isnan(temp))
+                    it.print(20, -4, id(monobit), light_color, display::TextAlign::TOP_CENTER, "--°");
+                  else
+                    it.printf(20, -4, id(monobit), light_color, display::TextAlign::TOP_CENTER, "%d°", (int) lroundf(temp));
                   break;
+                }
 
             }
           }
