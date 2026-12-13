@@ -1,7 +1,7 @@
 # Status — esphome-projects
 > MàJ : 2026-12-13
 
-**Mode Météo des horloges (2026-12-13, NON flashé)** : horloges à LED (Émilie, bibliothèque de
+**Mode Météo des horloges (2026-12-13, flashé sur les deux horloges en ESPHome 2026.11.2)** : horloges à LED (Émilie, bibliothèque de
 Timothée) — une icône animée par état météo de HA, dessinée en code (`packages/matrix_weather.h`)
 au lieu des images : les 15 états, dont les 6 qui laissaient la gauche vide (neige, pluie et neige,
 brouillard, grêle, vent, vent et nuages) ; pluie, neige et grêle qui tombent, éclair qui frappe,
@@ -14,7 +14,8 @@ format (l'ancien disparaît en ESPHome 2027.1) et `rgb_order` → `channel_color
 images météo, devenues inutiles, supprimées. Banc natif : rendus jour/nuit, 10 min par état sous
 sanitizers ; les deux horloges compilent (ESPHome 2026.11.2), sans plus aucun avertissement de
 dépréciation.
-- [ ] Flasher les deux horloges ; juger de visu (lisibilité des icônes derrière le PVC).
+- [ ] Juger de visu en mode Météo : couleurs justes (ordre des couleurs passé à `channel_colors`),
+  lisibilité des icônes derrière le PVC, lune le soir derrière un nuage (`sun.sun`).
 
 **Mode Réveillon des horloges (2026-12-13, flashé sur les deux horloges en ESPHome 2026.11.2)** : horloges à LED (Émilie, bibliothèque de
 Timothée) — l'option « Reveillon » du sélecteur Ambiance existait, mais l'horloge gardait son icône
