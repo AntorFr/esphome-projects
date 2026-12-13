@@ -1,7 +1,7 @@
 # Status — esphome-projects
 > MàJ : 2026-12-13
 
-**Mode Réveillon des horloges (2026-12-13, NON flashé)** : horloges à LED (Émilie, bibliothèque de
+**Mode Réveillon des horloges (2026-12-13, flashé sur les deux horloges en ESPHome 2026.11.2)** : horloges à LED (Émilie, bibliothèque de
 Timothée) — l'option « Reveillon » du sélecteur Ambiance existait, mais l'horloge gardait son icône
 normale. Décor ajouté (`packages/matrix_reveillon.h`) : coupe de champagne à la place de l'icône,
 bulles qui montent et éclatent dans la mousse, reflet qui glisse sur le verre ; traversent l'heure :
@@ -12,7 +12,7 @@ une autre au milieu de l'heure. Version nuit tout en rouge comme les autres déc
 minuit (choix de l'utilisateur : les enfants ne sont pas dans leur chambre à minuit). Banc natif :
 rendus jour/nuit, 2 h simulées sous sanitizers sans erreur ; les deux horloges compilent (ESPHome
 2026.11.2).
-- [ ] Flasher les deux horloges avant le 31 ; juger de visu derrière le PVC (verre gris-bleu,
+- [ ] Juger de visu derrière le PVC, ambiance « Reveillon » + mode Horloge (verre gris-bleu,
   bouchon marron).
 
 **Bouilloire `smart-kettle-kitchen` : erreurs à répétition (2026-12-09, v0.9.1 flashée en ESPHome
