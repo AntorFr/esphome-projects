@@ -134,48 +134,65 @@ light:
           name: "Color Twinkles Incandescent"
           palette: incandescent
 
+      # No incandescent cooling (the library's default): it takes green and blue out of a fading
+      # twinkle, so a white one ended on a red flash once ESPHome keeps a dim pixel's strongest
+      # channel lit.
       - addressable_twinklefox:
           name: "TwinkleFox Red Green White"
           palette: red_green_white
+          cool_like_incandescent: false
       - addressable_twinklefox:
           name: "TwinkleFox Holly"
           palette: holly_colors
+          cool_like_incandescent: false
       - addressable_twinklefox:
           name: "TwinkleFox Red White"
           palette: red_white
+          cool_like_incandescent: false
       - addressable_twinklefox:
           name: "TwinkleFox Blue White"
           palette: blue_white
+          cool_like_incandescent: false
       - addressable_twinklefox:
           name: "TwinkleFox Fairy"
           palette: fairy_light
+          cool_like_incandescent: false
       - addressable_twinklefox:
           name: "TwinkleFox Snow"
           palette: snow_colors
+          cool_like_incandescent: false
       - addressable_twinklefox:
           name: "TwinkleFox Ice"
           palette: ice_colors
+          cool_like_incandescent: false
       - addressable_twinklefox:
           name: "TwinkleFox Retro C9"
           palette: retro_c9
+          cool_like_incandescent: false
       - addressable_twinklefox:
           name: "TwinkleFox Party"
           palette: party_colors
+          cool_like_incandescent: false
       - addressable_twinklefox:
           name: "TwinkleFox Forest"
           palette: forest_colors
+          cool_like_incandescent: false
       - addressable_twinklefox:
           name: "TwinkleFox Lava"
           palette: lava_colors
+          cool_like_incandescent: false
       - addressable_twinklefox:
           name: "TwinkleFox Fire"
           palette: heat_colors
+          cool_like_incandescent: false
       - addressable_twinklefox:
           name: "TwinkleFox Cloud"
           palette: cloud_colors
+          cool_like_incandescent: false
       - addressable_twinklefox:
           name: "TwinkleFox Ocean"
           palette: ocean_colors
+          cool_like_incandescent: false
 
 script:
   # A turn-on that set no effect gets the one to resume. Deferred, so on_state has recorded

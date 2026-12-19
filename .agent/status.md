@@ -9,8 +9,11 @@ Trouvé en passant : après un effet « Color Twinkles », une couleur unie ou l
 jamais appliquées, la guirlande gardait la dernière image. Bug d'esphome-addressable-effects, corrigé
 sur sa branche locale `fix/color-twinkles-stop`, non publiée. La guirlande tourne avec cette version
 locale ; un build depuis GitHub reprendrait l'ancienne tant que la correction n'est pas publiée.
+Les effets TwinkleFox des guirlandes n'ont plus le « refroidissement incandescent » : un scintillement
+blanc finissait sur un petit éclat rouge (paquet commun : sapin et jardin compris).
 - [ ] Publier la correction de la bibliothèque, puis reflasher les appareils qui ont les effets
   Color Twinkles : sapin, guirlandes du jardin, veilleuse cristal, lit parental, teddy.
+- [ ] Reflasher le sapin et les guirlandes du jardin (en journée) pour la fin de scintillement sans rouge.
 - [ ] Micro probable sur A0 (valeurs qui bougent sans arrêt, à côté d'une enceinte) : décider s'il
   doit servir.
 - [ ] Wi-Fi : au premier démarrage, la borne la plus proche l'a refusée deux fois ; -66 dBm en place.
