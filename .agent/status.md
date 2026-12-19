@@ -1,5 +1,19 @@
 # Status — esphome-projects
-> MàJ : 2026-12-13
+> MàJ : 2026-12-19
+
+**Guirlande salle à manger `dining-garland` (2026-12-19, flashée en ESPHome 2026.11.2)** : nouvelle
+guirlande de 50 LED SK6812, ordre GRB comme la veilleuse cristal, sur l'ancien banc de test des motifs
+(D1 mini Pro, 16 Mo de flash, broche D1). Même comportement que le sapin et les guirlandes du jardin
+(`packages/smartiot_led.yaml`). Nombre de LED compté sur la guirlande (blocs de 10 de couleur).
+Trouvé en passant : après un effet « Color Twinkles », une couleur unie ou l'extinction n'étaient
+jamais appliquées, la guirlande gardait la dernière image. Bug d'esphome-addressable-effects, corrigé
+sur sa branche locale `fix/color-twinkles-stop`, non publiée. La guirlande tourne avec cette version
+locale ; un build depuis GitHub reprendrait l'ancienne tant que la correction n'est pas publiée.
+- [ ] Publier la correction de la bibliothèque, puis reflasher les appareils qui ont les effets
+  Color Twinkles : sapin, guirlandes du jardin, veilleuse cristal, lit parental, teddy.
+- [ ] Micro probable sur A0 (valeurs qui bougent sans arrêt, à côté d'une enceinte) : décider s'il
+  doit servir.
+- [ ] Wi-Fi : au premier démarrage, la borne la plus proche l'a refusée deux fois ; -66 dBm en place.
 
 **Mode Météo des horloges (2026-12-13, flashé sur les deux horloges en ESPHome 2026.11.2)** : horloges à LED (Émilie, bibliothèque de
 Timothée) — une icône animée par état météo de HA, dessinée en code (`packages/matrix_weather.h`)

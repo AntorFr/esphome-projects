@@ -1,0 +1,44 @@
+# Read by the Fleet for ESPHome add-on. Do not remove.
+# esphome-fleet:
+#   tags: day_only
+
+# Garland in the dining room: Wemos D1 mini Pro (ESP8266EX, 16 MB flash, CP2104 USB chip,
+# MAC a0:20:a6:04:0a:1e), WS2812 LEDs on D1 (GPIO5), GRB like the crystal night light.
+# The board used to be the effects test bench (motif-tester.yaml, "test-wemos-twinklefox").
+# Same behaviour as the other garlands: packages/smartiot_led.yaml (effects, autoPlay, a
+# plain turn-on brings back the last effect).
+#
+# 50 LEDs, counted on the garland itself (blocks of 10 lit one colour each) on 2026-12-19.
+# D1 means NeoPixelBus bit-bang: interrupts are off while a frame goes out (1.5 ms for 50 LEDs).
+# If wifi drops while an effect runs, set esphome: loop_interval: 33ms (30 frames/s).
+
+substitutions:
+  device_name: dining-garland
+  friendly_name: "Guirlande salle à manger"
+  area: "Salle à manger"
+  led_pin: D1
+  led_type: GRB
+  num_leds: "50"
+  led_icon: "mdi:string-lights"
+  autoplay_period: 45s
+
+esphome:
+  name: ${device_name}
+  friendly_name: ${friendly_name}
+  area: ${area}
+
+esp8266:
+  board: d1_mini_pro
+  # Comes back on with its last state when plugged in, like the Christmas tree.
+  restore_from_flash: true
+
+logger:
+
+captive_portal:
+
+# Default: after 10 boots that never reach "boot successful", boot into OTA-only mode.
+safe_mode:
+
+packages:
+  device_base: !include packages/device_base.yaml
+  smartiot_led: !include packages/smartiot_led.yaml
