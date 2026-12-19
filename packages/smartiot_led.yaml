@@ -3,10 +3,19 @@
 # The device sets these substitutions:
 #   led_pin, led_type (colour order), num_leds, led_icon,
 #   autoplay_period (the old firmware's auto_play_duration),
-#   and may set autoplay_extra: its own effects added to autoPlay, as C strings ending with
-#   commas ('"Comet", "Snowfall",').
+#   and may set, as C strings each followed by a comma ('"Comet", "Snowfall",'):
+#   - autoplay_effects: the package's effects autoPlay picks from (default: the old firmware's list);
+#   - autoplay_extra: its own effects added to autoPlay.
 
 substitutions:
+  autoplay_effects: >-
+    "Confetti", "Stars", "Pride", "Sinelon",
+    "Color Twinkles Cloud", "Color Twinkles Rainbow", "Color Twinkles Rainbow Glitter",
+    "Color Twinkles Snow", "Color Twinkles Incandescent",
+    "TwinkleFox Red Green White", "TwinkleFox Holly", "TwinkleFox Red White",
+    "TwinkleFox Blue White", "TwinkleFox Fairy", "TwinkleFox Snow", "TwinkleFox Ice",
+    "TwinkleFox Retro C9", "TwinkleFox Party", "TwinkleFox Forest", "TwinkleFox Lava",
+    "TwinkleFox Fire", "TwinkleFox Cloud", "TwinkleFox Ocean",
   autoplay_extra: ""
 
 esphome:
@@ -218,16 +227,10 @@ script:
             lambda: 'return id(autoplay_active) && id(led).remote_values.is_on();'
           then:
             - lambda: |-
-                // Mirrors the old firmware's autoplay list, mapped onto the effects above,
-                // plus the device's own (autoplay_extra).
+                // The old firmware's autoplay list, mapped onto the effects above, unless the
+                // device gives its own (autoplay_effects), plus the device's own effects.
                 static const char *const EFFECTS[] = {
-                  "Confetti", "Stars", "Pride", "Sinelon",
-                  "Color Twinkles Cloud", "Color Twinkles Rainbow", "Color Twinkles Rainbow Glitter",
-                  "Color Twinkles Snow", "Color Twinkles Incandescent",
-                  "TwinkleFox Red Green White", "TwinkleFox Holly", "TwinkleFox Red White",
-                  "TwinkleFox Blue White", "TwinkleFox Fairy", "TwinkleFox Snow", "TwinkleFox Ice",
-                  "TwinkleFox Retro C9", "TwinkleFox Party", "TwinkleFox Forest", "TwinkleFox Lava",
-                  "TwinkleFox Fire", "TwinkleFox Cloud", "TwinkleFox Ocean",
+                  ${autoplay_effects}
                   ${autoplay_extra}
                 };
                 const uint32_t count = sizeof(EFFECTS) / sizeof(EFFECTS[0]);

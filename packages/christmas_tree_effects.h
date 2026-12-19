@@ -1,5 +1,6 @@
 #pragma once
-// Effects drawn for the living-room Christmas tree (christmas-tree.yaml). Its LED string is wound
+// Effects drawn for the living-room Christmas tree (christmas-tree.yaml); the dining-room garland
+// (dining-garland.yaml) borrows candles(). The tree's LED string is wound
 // round the tree from the controller at the foot: LED 0 is at the bottom, the last one at the top.
 // Each function draws one frame; the light's brightness and gamma apply on top of it.
 #include <algorithm>
@@ -78,8 +79,10 @@ inline void retro_bulbs(AddressableLight &it, uint32_t step, float brightness) {
   cap_power(it, brightness);
 }
 
-// Candle flames: warm light, each LED flickering on its own, with a gust now and then.
-inline void candles(AddressableLight &it, bool initial, float brightness) {
+// Candle flames: warm light, each LED flickering on its own, with a gust now and then. flame is the
+// colour at full level, before gamma: the tree's (255, 105, 12) shows as (255, 21, 0), almost red;
+// an orange that shows as orange needs a much higher green, e.g. (255, 200, 12) -> (255, 129, 0).
+inline void candles(AddressableLight &it, bool initial, float brightness, Color flame = Color(255, 105, 12)) {
   static std::vector<uint8_t> level;
   const int n = it.size();
   if (initial || (int) level.size() != n)
@@ -90,7 +93,7 @@ inline void candles(AddressableLight &it, bool initial, float brightness) {
       l -= 90;
     l = std::max(110, std::min(255, l));
     level[i] = l;
-    it[i] = Color(uint8_t(l), uint8_t(105 * l / 255), uint8_t(12 * l / 255));
+    it[i] = Color(uint8_t(flame.r * l / 255), uint8_t(flame.g * l / 255), uint8_t(flame.b * l / 255));
   }
   cap_power(it, brightness);
 }

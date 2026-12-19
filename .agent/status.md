@@ -9,6 +9,10 @@ Trouvé en passant : après un effet « Color Twinkles », une couleur unie ou l
 jamais appliquées, la guirlande gardait la dernière image. Bug d'esphome-addressable-effects, corrigé
 sur sa branche locale `fix/color-twinkles-stop`, non publiée. La guirlande tourne avec cette version
 locale ; un build depuis GitHub reprendrait l'ancienne tant que la correction n'est pas publiée.
+Posée devant un fond bleu : son autoPlay se limite aux effets sans bleu, violet ni rouge une fois la
+correction gamma appliquée (TwinkleFox Fairy, Forest, Snow) plus une bougie orange (« Orange Candles »,
+les flammes du sapin dans un orange qui s'affiche orange) ; la liste d'autoPlay du paquet devient
+une substitution (`autoplay_effects`), inchangée pour le sapin et le jardin.
 Les effets TwinkleFox des guirlandes n'ont plus le « refroidissement incandescent » : un scintillement
 blanc finissait sur un petit éclat rouge (paquet commun : sapin et jardin compris).
 - [ ] Publier la correction de la bibliothèque, puis reflasher les appareils qui ont les effets
