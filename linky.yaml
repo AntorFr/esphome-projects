@@ -103,6 +103,7 @@ light:
 # ADPS    → (supprimé)                #
 # IMAX    → SMAXSN                    #
 # Nouveau : SINSTI, EAIT, URMS1       #
+# STGE bit 9 → Injection en cours     #
 #######################################
 
 sensor:
@@ -478,6 +479,42 @@ text_sensor:
     name: "Label Tarifaire"
     icon: mdi:information
     entity_category: diagnostic
+
+  # Status register (STGE): 8 hex characters, most significant byte first
+  # (Enedis-NOI-CPT_54E v3, §6.2.3.14). Bit 9 is the direction of active energy:
+  # 1 = negative, i.e. the house is sending power to the grid. A consumer-mode meter
+  # sends neither SINSTI nor EAIT, and SINSTS only drops to 0, so this bit is the one
+  # explicit "injecting now" signal.
+  - platform: teleinfo
+    tag_name: "STGE"
+    id: status_register
+    internal: true
+    on_value:
+      - lambda: |-
+          if (x.size() != 8) return;
+          for (char c : x) {
+            if (!isxdigit(static_cast<unsigned char>(c))) return;
+          }
+          static std::string last_logged;
+          if (x != last_logged) {
+            ESP_LOGI("linky", "STGE %s", x.c_str());
+            last_logged = x;
+          }
+          const uint32_t stge = strtoul(x.c_str(), nullptr, 16);
+          const uint8_t bit = (stge >> 9) & 1;
+          // The 6-bit checksum lets a damaged group through now and then: only
+          // publish a direction read the same way in two groups in a row.
+          static uint8_t last_bit = 2;
+          static bool confirmed = false;
+          confirmed = (bit == last_bit);
+          last_bit = bit;
+          if (confirmed) id(injection_active).publish_state(bit == 1);
+
+binary_sensor:
+  - platform: template
+    id: injection_active
+    name: "Injection en cours"
+    icon: mdi:transmission-tower-import
 
 
 script:
