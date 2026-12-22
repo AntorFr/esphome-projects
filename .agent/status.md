@@ -1,5 +1,14 @@
 # Status — esphome-projects
-> MàJ : 2026-12-19
+> MàJ : 2026-12-22
+
+**Linky : capteur « Injection en cours » (2026-12-22, flashé en OTA, ESPHome 2026.11.2)** : bit 9 du
+registre d'état STGE (sens de l'énergie active, 1 = on renvoie au réseau ; Enedis-NOI-CPT_54E v3,
+p. 24). Publié seulement quand deux lectures de suite concordent ; le registre brut est journalisé
+à chaque changement. Motif : le jour rouge du 22/12, la puissance apparente est restée à 0 pendant
+~4 h avec la SolarFlow à 400–670 W, et elle bascule ~640 VA ↔ 0 autour de l'équilibre (réactif),
+donc elle ne dit pas si l'on injecte. Suivi côté HA : régulation de la sortie SolarFlow à décider.
+- [ ] Vérifier au premier midi ensoleillé que le capteur s'allume quand la puissance apparente
+  tombe à 0 (compteur en mode consommateur : bit non encore vu à 1).
 
 **Guirlande salle à manger `dining-garland` (2026-12-19, flashée en ESPHome 2026.11.2)** : nouvelle
 guirlande de 50 LED SK6812, ordre GRB comme la veilleuse cristal, sur l'ancien banc de test des motifs
