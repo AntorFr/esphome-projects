@@ -11,7 +11,9 @@ substitutions:
 
 esphome:
   name: ${device_name}
-  friendly_name: ${friendly_name} 
+  friendly_name: ${friendly_name}
+  includes:
+    - packages/linky_active_power.h
 
 esp32:
   board: denky_d4
@@ -104,6 +106,7 @@ light:
 # IMAX    → SMAXSN                    #
 # Nouveau : SINSTI, EAIT, URMS1       #
 # STGE bit 9 → Injection en cours     #
+# EAST → Puissance Active (calculée)  #
 #######################################
 
 sensor:
@@ -248,6 +251,29 @@ sensor:
       - sensor.template.publish:
           id: puiss_used
           state: !lambda 'return (x * 100.0) / (id(puiss_ref).state * 1000.0);'
+
+  # Active power drawn from the grid, worked out from the EAST index (see the interval
+  # below and packages/linky_active_power.h). Unlike the apparent power, it does not
+  # count the current that only flows back and forth. It is the net draw: what the
+  # house uses minus what the SolarFlow supplies; 0 while sending power to the grid.
+  # The median of 3 estimates (30 s) drops a one-off off value; then at most one update
+  # every 10 s, and at least one a minute.
+  - platform: template
+    id: active_power
+    name: "Puissance Active"
+    unit_of_measurement: W
+    device_class: power
+    state_class: measurement
+    accuracy_decimals: 0
+    icon: mdi:flash
+    filters:
+      - median:
+          window_size: 3
+          send_every: 1
+          send_first_at: 1
+      - or:
+          - throttle: 60s
+          - delta: 10.0
 
   # Puissance apparente injectée (nouveau en mode standard)
   - platform: teleinfo
@@ -510,6 +536,15 @@ text_sensor:
           last_bit = bit;
           if (confirmed) id(injection_active).publish_state(bit == 1);
 
+  # Total active energy drawn (EAST, whole Wh), read as text so that no Wh is lost to
+  # float rounding: feeds the active power worked out in packages/linky_active_power.h.
+  - platform: teleinfo
+    tag_name: "EAST"
+    id: east_index
+    internal: true
+    on_value:
+      - lambda: linky_active_power.feed(x, millis());
+
 binary_sensor:
   - platform: template
     id: injection_active
@@ -549,3 +584,27 @@ interval:
             ESP_LOGE("linky", "No teleinfo frame for %u s, restarting", (unsigned) (silent_ms / 1000));
             App.safe_reboot();
           }
+
+  # Active power from the EAST index. While the house sends power to the grid, the
+  # index stands still and the estimate would only decay towards 0: say 0 straight away.
+  - interval: 10s
+    then:
+      - lambda: |-
+          if (id(injection_active).has_state() && id(injection_active).state) {
+            id(active_power).publish_state(0);
+            return;
+          }
+          const float watts = linky_active_power.estimate(millis());
+          if (!std::isnan(watts)) id(active_power).publish_state(roundf(watts));
+
+  - interval: 10min
+    then:
+      - lambda: |-
+          if (!linky_active_power.has_index()) {
+            ESP_LOGW("linky", "EAST: no index accepted yet (%u rejected)",
+                     (unsigned) linky_active_power.rejected());
+            return;
+          }
+          ESP_LOGI("linky", "EAST %u Wh: %u readings accepted, %u rejected, %u restarts",
+                   (unsigned) linky_active_power.index_wh(), (unsigned) linky_active_power.accepted(),
+                   (unsigned) linky_active_power.rejected(), (unsigned) linky_active_power.restarts());
