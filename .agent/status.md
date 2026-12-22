@@ -1,6 +1,15 @@
 # Status — esphome-projects
 > MàJ : 2026-12-22
 
+**Linky : capteur « Puissance Active » (2026-12-22, flashé en OTA à 20 h 48, ESPHome 2026.11.2)** :
+puissance réelle tirée du réseau, calculée dans le boîtier à partir de l'index EAST (Wh entiers, lu en
+texte) — `packages/linky_active_power.h`. Pas entre deux pas de l'index espacés d'au moins 60 s,
+plafonné à 1 Wh / temps sans bouger (marge 3 s), 0 quand « Injection en cours » est allumé, médiane
+sur 3. Simulé (trame / 1,25 s, une lecture sur deux perdue, 1–10 % abîmées) : ±50 W de 10 W à 8 kW,
+~70 s pour se caler entre 400 et 600 W. Premier relevé réel : 2 552 W pour 2 896 VA. Compteurs
+(acceptées, rejetées, redémarrages) dans le journal toutes les 10 min.
+- [ ] Comparer avec le Linky et la SolarFlow au premier midi ensoleillé (près de l'équilibre).
+
 **Linky : capteur « Injection en cours » (2026-12-22, flashé en OTA, ESPHome 2026.11.2)** : bit 9 du
 registre d'état STGE (sens de l'énergie active, 1 = on renvoie au réseau ; Enedis-NOI-CPT_54E v3,
 p. 24). Publié seulement quand deux lectures de suite concordent ; le registre brut est journalisé
